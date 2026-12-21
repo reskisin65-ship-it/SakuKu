@@ -1,9 +1,10 @@
 <?php
 
-use App\Http\Responses\ApiResponse;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Responses\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,6 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         apiPrefix: 'api/v1',
     )
+    ->withCommands()
+    ->withSchedule(function (Schedule $schedule): void {
+        $schedule->command('notifications:daily-reminder')
+            ->dailyAt('20:00')
+            ->timezone('Asia/Jakarta');
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'active.user' => EnsureUserIsActive::class,
@@ -31,7 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        $exceptions->render(function (\Throwable $exception, Request $request) {
+        $exceptions->render(function (Throwable $exception, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }

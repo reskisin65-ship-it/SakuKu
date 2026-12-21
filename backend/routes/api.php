@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\FirebaseAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HomeController;
@@ -16,6 +17,9 @@ Route::post('/auth/firebase', [FirebaseAuthController::class, 'login'])
 Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/me', [FirebaseAuthController::class, 'me']);
     Route::post('/auth/logout', [FirebaseAuthController::class, 'logout']);
+
+    Route::post('/device-tokens', [DeviceTokenController::class, 'store']);
+    Route::delete('/device-tokens', [DeviceTokenController::class, 'destroy']);
 
     Route::get('/wallets', [WalletController::class, 'index']);
     Route::post('/wallets', [WalletController::class, 'store']);

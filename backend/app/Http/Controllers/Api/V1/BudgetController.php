@@ -9,6 +9,7 @@ use App\Http\Resources\BudgetResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Budget;
 use App\Models\Category;
+use App\Services\BudgetThresholdNotifier;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,8 +42,10 @@ final class BudgetController extends Controller
         ]);
     }
 
-    public function store(StoreBudgetRequest $request): JsonResponse
-    {
+    public function store(
+        StoreBudgetRequest $request,
+        BudgetThresholdNotifier $notifier,
+    ): JsonResponse {
         $validated = $request->validated();
         $category = $this->findUsableCategory(
             $request,
@@ -87,6 +90,7 @@ final class BudgetController extends Controller
             (int) $validated['month'],
             (int) $validated['year'],
         );
+        $notifier->check($budget);
 
         return ApiResponse::success(
             BudgetResource::make($budget)->resolve(),
@@ -98,10 +102,12 @@ final class BudgetController extends Controller
     public function update(
         UpdateBudgetRequest $request,
         int $id,
+        BudgetThresholdNotifier $notifier,
     ): JsonResponse {
         $budget = $this->findOwnedBudget($request, $id);
         $budget->update($request->validated());
         $budget = $this->findOwnedBudget($request, $budget->id);
+        $notifier->check($budget);
 
         return ApiResponse::success(
             BudgetResource::make($budget)->resolve(),
