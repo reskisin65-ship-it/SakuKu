@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\FirebaseAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\WalletController;
@@ -22,4 +23,9 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::post('/wallets/{id}/archive', [WalletController::class, 'archive']);
     Route::post('/wallets/{id}/unarchive', [WalletController::class, 'unarchive']);
     Route::post('/wallets/transfer', [WalletController::class, 'transfer']);
+
+    Route::get('/budgets', [BudgetController::class, 'index']);
+    Route::post('/budgets', [BudgetController::class, 'store']);
+    Route::put('/budgets/{id}', [BudgetController::class, 'update']);
+    Route::delete('/budgets/{id}', [BudgetController::class, 'destroy']);
 });
