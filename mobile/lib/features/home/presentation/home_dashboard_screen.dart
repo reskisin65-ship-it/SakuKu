@@ -8,6 +8,7 @@ import '../../wallet/presentation/wallet_list_screen.dart';
 import '../../wallet/presentation/wallet_transfer_screen.dart';
 import '../data/home_controller.dart';
 import '../data/home_models.dart';
+import 'home_components.dart';
 
 class HomeDashboardScreen extends StatefulWidget {
   const HomeDashboardScreen({super.key});
@@ -18,6 +19,7 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   late DateTime _period;
+  bool _hideBalance = false;
 
   @override
   void initState() {
@@ -106,21 +108,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ],
       ),
       const SizedBox(height: 12),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Total saldo aktif'),
-              const SizedBox(height: 8),
-              Text(
-                formatRupiah(data.totalBalance),
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ],
-          ),
-        ),
+      BalanceCard(
+        balance: data.totalBalance,
+        hidden: _hideBalance,
+        onToggle: () => setState(() => _hideBalance = !_hideBalance),
       ),
       const SizedBox(height: 12),
       Row(
@@ -183,6 +174,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
         ],
       ),
+      const SizedBox(height: 20),
+      ExpenseCategoryChart(categories: data.expenseCategories),
+      const SizedBox(height: 12),
+      BudgetProgressList(
+        budgets: data.budgets,
+        onTap: () => _push(context, const BudgetListScreen()),
+      ),
+      const SizedBox(height: 12),
+      RecentTransactionsList(transactions: data.recentTransactions),
       const SizedBox(height: 20),
       if (controller.error != null)
         Padding(
