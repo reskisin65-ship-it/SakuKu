@@ -1,0 +1,165 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/storage/session_storage.dart';
+import 'auth_models.dart';
+
+class AuthController extends ChangeNotifier {
+  AuthController({
+    required this._firebaseAuth,
+    required this._googleSignIn,
+    required this._apiClient,
+    required this._sessionStorage,
+  });
+
+  final FirebaseAuth _firebaseAuth;
+  final GoogleSignIn _googleSignIn;
+  final ApiClient _apiClient;
+  final SessionStorage _sessionStorage;
+
+  bool _loading = true;
+  String? _error;
+  AuthUser? _user;
+  String? _sessionToken;
+
+  bool get loading => _loading;
+  String? get error => _error;
+  AuthUser? get user => _user;
+
+  Future<void> initialize() async {
+    _loading = true;
+    notifyListeners();
+
+    final token = await _sessionStorage.readToken();
+    if (token == null) {
+      _loading = false;
+      notifyListeners();
+      return;
+    }
+
+    try {
+      final response = await _apiClient.me(token);
+      _sessionToken = token;
+      _user = AuthUser.fromJson(response['data'] as Map<String, dynamic>);
+    } on ApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        await _sessionStorage.deleteToken();
+      } else {
+        _error = error.message;
+      }
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    return _run(() async {
+      final credential = await _firebaseAuth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      await credential.user?.updateDisplayName(name);
+      await _exchangeFirebaseToken();
+    });
+  }
+
+  Future<bool> login({required String email, required String password}) async {
+    return _run(() async {
+      await _firebaseAuth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+      await _exchangeFirebaseToken();
+    });
+  }
+
+  Future<bool> loginWithGoogle() async {
+    return _run(() async {
+      final googleAccount = await _googleSignIn.authenticate();
+      final idToken = googleAccount.authentication.idToken;
+      if (idToken == null) {
+        throw Exception('Google ID Token tidak tersedia.');
+      }
+
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+      await _firebaseAuth.signInWithCredential(credential);
+      await _exchangeFirebaseToken();
+    });
+  }
+
+  Future<bool> logout() async {
+    final token = _sessionToken;
+    try {
+      if (token != null) {
+        await _apiClient.logout(token);
+      }
+    } on ApiException {
+      // Local session cleanup remains authoritative when the network fails.
+    }
+
+    await _sessionStorage.deleteToken();
+    await _firebaseAuth.signOut();
+    await _googleSignIn.signOut();
+    _sessionToken = null;
+    _user = null;
+    _error = null;
+    notifyListeners();
+    return true;
+  }
+
+  Future<bool> _run(Future<void> Function() action) async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      await action();
+      return true;
+    } on FirebaseAuthException catch (error) {
+      _error = _firebaseError(error.code);
+    } on ApiException catch (error) {
+      _error = error.message;
+    } catch (_) {
+      _error = 'Autentikasi gagal. Periksa koneksi dan coba lagi.';
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+    return false;
+  }
+
+  Future<void> _exchangeFirebaseToken() async {
+    final idToken = await _firebaseAuth.currentUser?.getIdToken();
+    if (idToken == null) {
+      throw Exception('Firebase ID Token tidak tersedia.');
+    }
+
+    final response = await _apiClient.firebaseLogin(idToken);
+    final session = AuthSession.fromLoginJson(response);
+    await _sessionStorage.writeToken(session.token);
+    _sessionToken = session.token;
+    _user = session.user;
+  }
+
+  String _firebaseError(String code) {
+    return switch (code) {
+      'invalid-email' => 'Format email tidak valid.',
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' => 'Email atau kata sandi salah.',
+      'email-already-in-use' => 'Email sudah terdaftar.',
+      'weak-password' => 'Kata sandi terlalu lemah.',
+      'network-request-failed' => 'Koneksi jaringan gagal.',
+      'account-exists-with-different-credential' =>
+        'Email sudah digunakan oleh metode login lain.',
+      _ => 'Autentikasi Firebase gagal.',
+    };
+  }
+}
