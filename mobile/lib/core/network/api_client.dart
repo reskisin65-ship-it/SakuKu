@@ -120,6 +120,14 @@ class ApiClient {
     return _get('/categories?type=$type', sessionToken);
   }
 
+  Future<Map<String, dynamic>> home(
+    String sessionToken,
+    int month,
+    int year,
+  ) async {
+    return _get('/home?month=$month&year=$year', sessionToken);
+  }
+
   Future<Map<String, dynamic>> _get(String path, String sessionToken) async {
     final response = await _client.get(
       Uri.parse('${ApiConfig.baseUrl}$path'),

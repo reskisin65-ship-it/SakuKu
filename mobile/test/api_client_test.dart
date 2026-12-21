@@ -159,4 +159,39 @@ void main() {
     final response = await client.categories('session-token', 'pengeluaran');
     expect(response['data']['categories'], isEmpty);
   });
+
+  test('home sends bearer token and period query', () async {
+    final client = ApiClient(
+      client: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.query, 'month=12&year=2026');
+        expect(request.headers['Authorization'], 'Bearer session-token');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Permintaan berhasil.',
+            'data': {
+              'user': {
+                'name': 'Reski',
+                'email': 'reski@example.com',
+                'role': 'pengguna',
+              },
+              'period': {'month': 12, 'year': 2026},
+              'total_balance': 0,
+              'wallets': [],
+              'summary': {'income': 0, 'expense': 0, 'net': 0},
+              'expense_by_category': [],
+              'budgets': [],
+              'recent_transactions': [],
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final response = await client.home('session-token', 12, 2026);
+    expect(response['data']['period']['month'], 12);
+  });
 }

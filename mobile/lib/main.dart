@@ -10,6 +10,8 @@ import 'core/storage/session_storage.dart';
 import 'features/auth/data/auth_controller.dart';
 import 'features/budget/data/budget_controller.dart';
 import 'features/budget/data/budget_repository.dart';
+import 'features/home/data/home_controller.dart';
+import 'features/home/data/home_repository.dart';
 import 'features/wallet/data/wallet_controller.dart';
 import 'features/wallet/data/wallet_repository.dart';
 
@@ -37,6 +39,12 @@ Future<void> main() async {
       sessionTokenProvider: () => authController.sessionToken,
     ),
   );
+  final homeController = HomeController(
+    repository: HomeRepository(
+      apiClient: apiClient,
+      sessionTokenProvider: () => authController.sessionToken,
+    ),
+  );
 
   runApp(
     MultiProvider(
@@ -44,6 +52,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: authController),
         ChangeNotifierProvider.value(value: walletController),
         ChangeNotifierProvider.value(value: budgetController),
+        ChangeNotifierProvider.value(value: homeController),
       ],
       child: const SakukuApp(),
     ),

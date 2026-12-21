@@ -1,68 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/auth_controller.dart';
 import '../../budget/presentation/budget_list_screen.dart';
+import '../../home/presentation/home_dashboard_screen.dart';
+import '../../home/presentation/settings_screen.dart';
 import '../../wallet/presentation/wallet_list_screen.dart';
+import '../data/auth_controller.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
     return Consumer<AuthController>(
       builder: (context, auth, _) {
-        final user = auth.user!;
+        if (auth.user == null) {
+          return const SizedBox.shrink();
+        }
+
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('SakuKu'),
-            actions: [
-              IconButton(
-                tooltip: 'Logout',
-                onPressed: auth.loading ? null : () => auth.logout(),
-                icon: const Icon(Icons.logout),
-              ),
+          body: IndexedStack(
+            index: _selectedIndex,
+            children: const [
+              HomeDashboardScreen(),
+              WalletListScreen(),
+              BudgetListScreen(),
+              SettingsScreen(),
             ],
           ),
-          body: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Halo, ${user.name}',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 16),
-                Text(user.email),
-                Text('Role: ${user.role}'),
-                Text('Mata uang: ${user.currency}'),
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const WalletListScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.account_balance_wallet),
-                  label: const Text('Kelola Dompet'),
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const BudgetListScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.pie_chart),
-                  label: const Text('Kelola Anggaran'),
-                ),
-              ],
-            ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: (index) {
+              setState(() => _selectedIndex = index);
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.account_balance_wallet_outlined),
+                selectedIcon: Icon(Icons.account_balance_wallet),
+                label: 'Dompet',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.pie_chart_outline),
+                selectedIcon: Icon(Icons.pie_chart),
+                label: 'Anggaran',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'Pengaturan',
+              ),
+            ],
           ),
         );
       },
