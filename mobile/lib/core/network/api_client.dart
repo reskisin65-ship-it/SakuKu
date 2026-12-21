@@ -83,6 +83,43 @@ class ApiClient {
     return _post('/wallets/transfer', body, sessionToken);
   }
 
+  Future<Map<String, dynamic>> budgets(
+    String sessionToken,
+    int month,
+    int year,
+  ) async {
+    return _get('/budgets?month=$month&year=$year', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> createBudget(
+    String sessionToken,
+    Map<String, dynamic> body,
+  ) async {
+    return _post('/budgets', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> updateBudget(
+    String sessionToken,
+    int budgetId,
+    Map<String, dynamic> body,
+  ) async {
+    return _put('/budgets/$budgetId', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> deleteBudget(
+    String sessionToken,
+    int budgetId,
+  ) async {
+    return _delete('/budgets/$budgetId', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> categories(
+    String sessionToken,
+    String type,
+  ) async {
+    return _get('/categories?type=$type', sessionToken);
+  }
+
   Future<Map<String, dynamic>> _get(String path, String sessionToken) async {
     final response = await _client.get(
       Uri.parse('${ApiConfig.baseUrl}$path'),

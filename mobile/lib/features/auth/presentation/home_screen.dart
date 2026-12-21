@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/auth_controller.dart';
+import '../../budget/presentation/budget_list_screen.dart';
 import '../../wallet/presentation/wallet_list_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -47,6 +48,18 @@ class HomeScreen extends StatelessWidget {
                   },
                   icon: const Icon(Icons.account_balance_wallet),
                   label: const Text('Kelola Dompet'),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const BudgetListScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.pie_chart),
+                  label: const Text('Kelola Anggaran'),
                 ),
               ],
             ),

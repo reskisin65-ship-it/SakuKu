@@ -116,4 +116,47 @@ void main() {
     );
     expect(response['data']['wallets'], isEmpty);
   });
+
+  test('budgets sends bearer token and period query', () async {
+    final client = ApiClient(
+      client: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.query, 'month=12&year=2026');
+        expect(request.headers['Authorization'], 'Bearer session-token');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Permintaan berhasil.',
+            'data': {'budgets': []},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final response = await client.budgets('session-token', 12, 2026);
+    expect(response['data']['budgets'], isEmpty);
+  });
+
+  test('categories sends expense type filter', () async {
+    final client = ApiClient(
+      client: MockClient((request) async {
+        expect(request.url.query, 'type=pengeluaran');
+        expect(request.headers['Authorization'], 'Bearer session-token');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Permintaan berhasil.',
+            'data': {'categories': []},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final response = await client.categories('session-token', 'pengeluaran');
+    expect(response['data']['categories'], isEmpty);
+  });
 }
