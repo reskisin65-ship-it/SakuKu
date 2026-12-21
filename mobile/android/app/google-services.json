@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1015024532947",
+    "project_id": "sakuku-be40d",
+    "storage_bucket": "sakuku-be40d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1015024532947:android:adaf87cd4c0b7d5b918326",
+        "android_client_info": {
+          "package_name": "com.sakuku.sakuku"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1015024532947-oi69ielhbhfv1frubttvm1oe1m0g0co5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sakuku.sakuku",
+            "certificate_hash": "e500c039c1fa50eca8eaead396b37bb3b19ea091"
+          }
+        },
+        {
+          "client_id": "1015024532947-f4l960jt0ar4l5tb5s8i3bf87r7gfrl4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTHxxiUyOcnUR-MnDTcgvtfwQqUe5csxc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1015024532947-f4l960jt0ar4l5tb5s8i3bf87r7gfrl4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

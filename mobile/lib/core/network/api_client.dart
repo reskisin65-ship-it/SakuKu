@@ -1,0 +1,245 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../config/api_config.dart';
+
+class ApiException implements Exception {
+  ApiException(this.statusCode, this.message, {this.fieldErrors = const {}});
+
+  final int statusCode;
+  final String message;
+  final Map<String, List<String>> fieldErrors;
+
+  @override
+  String toString() => message;
+}
+
+class ApiClient {
+  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+
+  final http.Client _client;
+
+  Future<Map<String, dynamic>> firebaseLogin(String idToken) async {
+    return _post('/auth/firebase', {'id_token': idToken});
+  }
+
+  Future<Map<String, dynamic>> me(String sessionToken) async {
+    return _get('/me', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> logout(String sessionToken) async {
+    return _post('/auth/logout', null, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> registerDeviceToken(
+    String sessionToken, {
+    required String token,
+    required String platform,
+  }) async {
+    return _post('/device-tokens', {
+      'token': token,
+      'platform': platform,
+    }, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> deleteDeviceToken(
+    String sessionToken,
+    String token,
+  ) async {
+    return _delete('/device-tokens', sessionToken, {'token': token});
+  }
+
+  Future<Map<String, dynamic>> wallets(
+    String sessionToken, {
+    bool includeArchived = false,
+  }) async {
+    final query = includeArchived ? '?include_archived=1' : '';
+    return _get('/wallets$query', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> createWallet(
+    String sessionToken,
+    Map<String, dynamic> body,
+  ) async {
+    return _post('/wallets', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> updateWallet(
+    String sessionToken,
+    int walletId,
+    Map<String, dynamic> body,
+  ) async {
+    return _put('/wallets/$walletId', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> deleteWallet(
+    String sessionToken,
+    int walletId,
+  ) async {
+    return _delete('/wallets/$walletId', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> archiveWallet(
+    String sessionToken,
+    int walletId,
+  ) async {
+    return _post('/wallets/$walletId/archive', null, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> unarchiveWallet(
+    String sessionToken,
+    int walletId,
+  ) async {
+    return _post('/wallets/$walletId/unarchive', null, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> transfer(
+    String sessionToken,
+    Map<String, dynamic> body,
+  ) async {
+    return _post('/wallets/transfer', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> budgets(
+    String sessionToken,
+    int month,
+    int year,
+  ) async {
+    return _get('/budgets?month=$month&year=$year', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> createBudget(
+    String sessionToken,
+    Map<String, dynamic> body,
+  ) async {
+    return _post('/budgets', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> updateBudget(
+    String sessionToken,
+    int budgetId,
+    Map<String, dynamic> body,
+  ) async {
+    return _put('/budgets/$budgetId', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> deleteBudget(
+    String sessionToken,
+    int budgetId,
+  ) async {
+    return _delete('/budgets/$budgetId', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> categories(
+    String sessionToken,
+    String type,
+  ) async {
+    return _get('/categories?type=$type', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> home(
+    String sessionToken,
+    int month,
+    int year,
+  ) async {
+    return _get('/home?month=$month&year=$year', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> syncTransactions(
+    String sessionToken,
+    List<Map<String, dynamic>> items,
+  ) async {
+    return _post('/transactions/sync', {'items': items}, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> _get(String path, String sessionToken) async {
+    final response = await _client.get(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(sessionToken),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _post(
+    String path,
+    Map<String, dynamic>? body, [
+    String? sessionToken,
+  ]) async {
+    final response = await _client.post(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(sessionToken),
+      body: body == null ? null : jsonEncode(body),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _put(
+    String path,
+    Map<String, dynamic> body,
+    String sessionToken,
+  ) async {
+    final response = await _client.put(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(sessionToken),
+      body: jsonEncode(body),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _delete(
+    String path,
+    String sessionToken, [
+    Map<String, dynamic>? body,
+  ]) async {
+    final response = await _client.delete(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(sessionToken),
+      body: body == null ? null : jsonEncode(body),
+    );
+    return _decode(response);
+  }
+
+  Map<String, String> _headers(String? sessionToken) {
+    return {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      if (sessionToken != null) 'Authorization': 'Bearer $sessionToken',
+    };
+  }
+
+  Map<String, dynamic> _decode(http.Response response) {
+    final Map<String, dynamic> payload;
+    try {
+      payload = jsonDecode(response.body) as Map<String, dynamic>;
+    } on FormatException {
+      throw ApiException(response.statusCode, 'Respons backend tidak valid.');
+    }
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return payload;
+    }
+
+    final message = payload['message'];
+    final fieldErrors = <String, List<String>>{};
+    final rawErrors = payload['errors'];
+    if (rawErrors is Map) {
+      for (final entry in rawErrors.entries) {
+        final value = entry.value;
+        if (value is List) {
+          fieldErrors[entry.key.toString()] = value
+              .whereType<String>()
+              .toList();
+        }
+      }
+    }
+
+    throw ApiException(
+      response.statusCode,
+      message is String && message.isNotEmpty
+          ? message
+          : 'Permintaan tidak dapat diproses.',
+      fieldErrors: fieldErrors,
+    );
+  }
+}
