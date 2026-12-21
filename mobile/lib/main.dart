@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +16,9 @@ import 'features/home/data/home_controller.dart';
 import 'features/home/data/home_repository.dart';
 import 'features/notifications/data/notification_service.dart';
 import 'features/notifications/data/notification_storage.dart';
+import 'features/transactions/data/connectivity_monitor.dart';
+import 'features/transactions/data/offline_sync_service.dart';
+import 'features/transactions/data/offline_transaction_queue.dart';
 import 'features/wallet/data/wallet_controller.dart';
 import 'features/wallet/data/wallet_repository.dart';
 
@@ -37,6 +41,13 @@ Future<void> main() async {
     storage: NotificationStorage(),
   );
   authController.attachNotificationService(notificationService);
+  final offlineSyncService = OfflineSyncService(
+    apiClient: apiClient,
+    sessionTokenProvider: () => authController.sessionToken,
+    queue: OfflineTransactionQueue(),
+    connectivity: ConnectivityPlusMonitor(Connectivity()),
+  );
+  authController.attachOfflineSyncService(offlineSyncService);
   final navigatorKey = GlobalKey<NavigatorState>();
   await notificationService.initialize(navigatorKey);
   final walletController = WalletController(
@@ -66,9 +77,11 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: budgetController),
         ChangeNotifierProvider.value(value: homeController),
         ChangeNotifierProvider.value(value: notificationService),
+        ChangeNotifierProvider.value(value: offlineSyncService),
       ],
       child: SakukuApp(navigatorKey: navigatorKey),
     ),
   );
   await notificationService.handleInitialMessage();
+  await offlineSyncService.initialize();
 }

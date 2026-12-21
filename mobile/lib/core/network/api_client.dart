@@ -146,6 +146,13 @@ class ApiClient {
     return _get('/home?month=$month&year=$year', sessionToken);
   }
 
+  Future<Map<String, dynamic>> syncTransactions(
+    String sessionToken,
+    List<Map<String, dynamic>> items,
+  ) async {
+    return _post('/transactions/sync', {'items': items}, sessionToken);
+  }
+
   Future<Map<String, dynamic>> _get(String path, String sessionToken) async {
     final response = await _client.get(
       Uri.parse('${ApiConfig.baseUrl}$path'),

@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../notifications/data/notification_service.dart';
+import '../../transactions/data/offline_sync_service.dart';
 import 'auth_models.dart';
 
 class AuthController extends ChangeNotifier {
@@ -20,6 +21,7 @@ class AuthController extends ChangeNotifier {
   final ApiClient _apiClient;
   final SessionStorage _sessionStorage;
   NotificationService? _notificationService;
+  OfflineSyncService? _offlineSyncService;
 
   bool _loading = true;
   String? _error;
@@ -33,6 +35,10 @@ class AuthController extends ChangeNotifier {
 
   void attachNotificationService(NotificationService service) {
     _notificationService = service;
+  }
+
+  void attachOfflineSyncService(OfflineSyncService service) {
+    _offlineSyncService = service;
   }
 
   Future<void> initialize() async {
@@ -51,6 +57,7 @@ class AuthController extends ChangeNotifier {
       _sessionToken = token;
       _user = AuthUser.fromJson(response['data'] as Map<String, dynamic>);
       await _notificationService?.registerAfterLogin(token);
+      await _offlineSyncService?.sync();
     } on ApiException catch (error) {
       if (error.statusCode == 401 || error.statusCode == 403) {
         await _sessionStorage.deleteToken();
@@ -158,6 +165,7 @@ class AuthController extends ChangeNotifier {
     _sessionToken = session.token;
     _user = session.user;
     await _notificationService?.registerAfterLogin(session.token);
+    await _offlineSyncService?.sync();
   }
 
   String _firebaseError(String code) {

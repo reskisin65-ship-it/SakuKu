@@ -6,6 +6,8 @@ import '../../wallet/data/wallet_format.dart';
 import '../../wallet/presentation/wallet_form_screen.dart';
 import '../../wallet/presentation/wallet_list_screen.dart';
 import '../../wallet/presentation/wallet_transfer_screen.dart';
+import '../../transactions/data/offline_sync_service.dart';
+import '../../transactions/presentation/pending_transactions_screen.dart';
 import '../data/home_controller.dart';
 import '../data/home_models.dart';
 import 'home_components.dart';
@@ -80,6 +82,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     HomeModel data,
     HomeController controller,
   ) {
+    final pendingCount = context.watch<OfflineSyncService>().pendingCount;
     return [
       Text(
         'Halo, ${data.user.name}',
@@ -160,6 +163,15 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
             onPressed: () => _push(context, const BudgetListScreen()),
             icon: const Icon(Icons.pie_chart),
             label: const Text('Anggaran'),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => _push(context, const PendingTransactionsScreen()),
+            icon: const Icon(Icons.sync),
+            label: Text(
+              pendingCount > 0
+                  ? 'Antrean ($pendingCount)'
+                  : 'Antrean transaksi',
+            ),
           ),
           OutlinedButton.icon(
             onPressed: () {
