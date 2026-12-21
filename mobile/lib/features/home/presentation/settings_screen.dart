@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../auth/data/auth_controller.dart';
+import '../../notifications/data/notification_service.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AuthController>(
-      builder: (context, auth, _) {
+    return Consumer2<AuthController, NotificationService>(
+      builder: (context, auth, notifications, _) {
         return Scaffold(
           appBar: AppBar(title: const Text('Pengaturan')),
           body: ListView(
@@ -19,6 +20,14 @@ class SettingsScreen extends StatelessWidget {
                 leading: const Icon(Icons.person),
                 title: Text(auth.user?.name ?? ''),
                 subtitle: Text(auth.user?.email ?? ''),
+              ),
+              const Divider(),
+              SwitchListTile(
+                secondary: const Icon(Icons.notifications_outlined),
+                title: const Text('Pengingat harian'),
+                subtitle: const Text('Pengingat pencatatan pukul 20.00'),
+                value: notifications.dailyReminderEnabled,
+                onChanged: notifications.setDailyReminderEnabled,
               ),
               const Divider(),
               ListTile(

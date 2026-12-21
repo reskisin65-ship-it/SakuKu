@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
@@ -12,12 +13,15 @@ import 'features/budget/data/budget_controller.dart';
 import 'features/budget/data/budget_repository.dart';
 import 'features/home/data/home_controller.dart';
 import 'features/home/data/home_repository.dart';
+import 'features/notifications/data/notification_service.dart';
+import 'features/notifications/data/notification_storage.dart';
 import 'features/wallet/data/wallet_controller.dart';
 import 'features/wallet/data/wallet_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   await GoogleSignIn.instance.initialize();
 
   final authController = AuthController(
@@ -27,6 +31,14 @@ Future<void> main() async {
     sessionStorage: SessionStorage(),
   );
   final apiClient = ApiClient();
+  final notificationService = NotificationService(
+    apiClient: apiClient,
+    sessionTokenProvider: () => authController.sessionToken,
+    storage: NotificationStorage(),
+  );
+  authController.attachNotificationService(notificationService);
+  final navigatorKey = GlobalKey<NavigatorState>();
+  await notificationService.initialize(navigatorKey);
   final walletController = WalletController(
     repository: WalletRepository(
       apiClient: apiClient,
@@ -53,8 +65,10 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: walletController),
         ChangeNotifierProvider.value(value: budgetController),
         ChangeNotifierProvider.value(value: homeController),
+        ChangeNotifierProvider.value(value: notificationService),
       ],
-      child: const SakukuApp(),
+      child: SakukuApp(navigatorKey: navigatorKey),
     ),
   );
+  await notificationService.handleInitialMessage();
 }

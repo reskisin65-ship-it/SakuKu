@@ -58,14 +58,24 @@ class ExpenseCategoryChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (categories.isEmpty) {
-      return const Card(
-        child: Padding(
-          padding: EdgeInsets.all(20),
-          child: Text(
-            'Belum ada pengeluaran pada periode ini.',
-            textAlign: TextAlign.center,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Pengeluaran per kategori',
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-        ),
+          const SizedBox(height: 8),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Text(
+                'Belum ada pengeluaran pada periode ini.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
       );
     }
 
@@ -81,59 +91,63 @@ class ExpenseCategoryChart extends StatelessWidget {
         )
         .toList();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Pengeluaran per kategori',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 180,
-              child: CustomPaint(
-                painter: _PieChartPainter(
-                  categories: categories,
-                  colors: colors,
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Total'),
-                      Text(
-                        formatRupiah(total),
-                        style: Theme.of(context).textTheme.titleMedium,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Pengeluaran per kategori',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 180,
+                  child: CustomPaint(
+                    painter: _PieChartPainter(
+                      categories: categories,
+                      colors: colors,
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Total'),
+                          Text(
+                            formatRupiah(total),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            ...List.generate(categories.length, (index) {
-              final category = categories[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Container(width: 12, height: 12, color: colors[index]),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(category.categoryName)),
-                    Text(
-                      '${formatRupiah(category.total)} '
-                      '(${category.percentage.toStringAsFixed(0)}%)',
+                const SizedBox(height: 12),
+                ...List.generate(categories.length, (index) {
+                  final category = categories[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Container(width: 12, height: 12, color: colors[index]),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(category.categoryName)),
+                        Text(
+                          '${formatRupiah(category.total)} '
+                          '(${category.percentage.toStringAsFixed(0)}%)',
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              );
-            }),
-          ],
+                  );
+                }),
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -162,72 +176,81 @@ class BudgetProgressList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (budgets.isEmpty) {
-      return const Card(
-        child: Padding(
-          padding: EdgeInsets.all(20),
-          child: Text(
-            'Belum ada anggaran pada periode ini.',
-            textAlign: TextAlign.center,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Progres anggaran',
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-        ),
+          const SizedBox(height: 8),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Text(
+                'Belum ada anggaran pada periode ini.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
       );
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Anggaran teratas',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            ...budgets.take(3).map((budget) {
-              final status = budgetStatusVisual(budget.status);
-              final color = budgetStatusColor(
-                status,
-                Theme.of(context).colorScheme,
-              );
-              return InkWell(
-                onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        budget.categoryName,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: budget.percentage.clamp(0, 100) / 100,
-                        color: color,
-                        backgroundColor: color.withValues(alpha: 0.2),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${formatRupiah(budget.spent)} dari '
-                        '${formatRupiah(budget.amountLimit)} '
-                        '(${budget.percentage.toStringAsFixed(0)}%)',
-                      ),
-                      Text(
-                        budget.status,
-                        style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.bold,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Progres anggaran', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 8),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: budgets.take(3).map((budget) {
+                final status = budgetStatusVisual(budget.status);
+                final color = budgetStatusColor(
+                  status,
+                  Theme.of(context).colorScheme,
+                );
+                return InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          budget.categoryName,
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: budget.percentage.clamp(0, 100) / 100,
+                          color: color,
+                          backgroundColor: color.withValues(alpha: 0.2),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${formatRupiah(budget.spent)} dari '
+                          '${formatRupiah(budget.amountLimit)} '
+                          '(${budget.percentage.toStringAsFixed(0)}%)',
+                        ),
+                        Text(
+                          budget.status,
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }),
-          ],
+                );
+              }).toList(),
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }

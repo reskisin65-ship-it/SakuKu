@@ -37,6 +37,7 @@ void main() {
     );
 
     expect(find.textContaining('Belum ada pengeluaran'), findsOneWidget);
+    expect(find.text('Pengeluaran per kategori'), findsOneWidget);
   });
 
   testWidgets('budget progress renders status and empty state', (
@@ -76,6 +77,7 @@ void main() {
     );
 
     expect(find.textContaining('Belum ada anggaran'), findsOneWidget);
+    expect(find.text('Progres anggaran'), findsOneWidget);
   });
 
   testWidgets('recent transactions render type visuals and empty state', (

@@ -32,6 +32,24 @@ class ApiClient {
     return _post('/auth/logout', null, sessionToken);
   }
 
+  Future<Map<String, dynamic>> registerDeviceToken(
+    String sessionToken, {
+    required String token,
+    required String platform,
+  }) async {
+    return _post('/device-tokens', {
+      'token': token,
+      'platform': platform,
+    }, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> deleteDeviceToken(
+    String sessionToken,
+    String token,
+  ) async {
+    return _delete('/device-tokens', sessionToken, {'token': token});
+  }
+
   Future<Map<String, dynamic>> wallets(
     String sessionToken, {
     bool includeArchived = false,
@@ -162,10 +180,15 @@ class ApiClient {
     return _decode(response);
   }
 
-  Future<Map<String, dynamic>> _delete(String path, String sessionToken) async {
+  Future<Map<String, dynamic>> _delete(
+    String path,
+    String sessionToken, [
+    Map<String, dynamic>? body,
+  ]) async {
     final response = await _client.delete(
       Uri.parse('${ApiConfig.baseUrl}$path'),
       headers: _headers(sessionToken),
+      body: body == null ? null : jsonEncode(body),
     );
     return _decode(response);
   }

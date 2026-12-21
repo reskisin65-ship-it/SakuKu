@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/session_storage.dart';
+import '../../notifications/data/notification_service.dart';
 import 'auth_models.dart';
 
 class AuthController extends ChangeNotifier {
@@ -18,6 +19,7 @@ class AuthController extends ChangeNotifier {
   final GoogleSignIn _googleSignIn;
   final ApiClient _apiClient;
   final SessionStorage _sessionStorage;
+  NotificationService? _notificationService;
 
   bool _loading = true;
   String? _error;
@@ -28,6 +30,10 @@ class AuthController extends ChangeNotifier {
   String? get error => _error;
   AuthUser? get user => _user;
   String? get sessionToken => _sessionToken;
+
+  void attachNotificationService(NotificationService service) {
+    _notificationService = service;
+  }
 
   Future<void> initialize() async {
     _loading = true;
@@ -44,6 +50,7 @@ class AuthController extends ChangeNotifier {
       final response = await _apiClient.me(token);
       _sessionToken = token;
       _user = AuthUser.fromJson(response['data'] as Map<String, dynamic>);
+      await _notificationService?.registerAfterLogin(token);
     } on ApiException catch (error) {
       if (error.statusCode == 401 || error.statusCode == 403) {
         await _sessionStorage.deleteToken();
@@ -97,6 +104,9 @@ class AuthController extends ChangeNotifier {
 
   Future<bool> logout() async {
     final token = _sessionToken;
+    if (token != null) {
+      await _notificationService?.deleteToken(token);
+    }
     try {
       if (token != null) {
         await _apiClient.logout(token);
@@ -147,6 +157,7 @@ class AuthController extends ChangeNotifier {
     await _sessionStorage.writeToken(session.token);
     _sessionToken = session.token;
     _user = session.user;
+    await _notificationService?.registerAfterLogin(session.token);
   }
 
   String _firebaseError(String code) {
