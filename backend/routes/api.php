@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\FirebaseAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\WalletController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,4 +32,6 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::delete('/budgets/{id}', [BudgetController::class, 'destroy']);
 
     Route::get('/categories', [CategoryController::class, 'index']);
+
+    Route::get('/home', [HomeController::class, 'show']);
 });
