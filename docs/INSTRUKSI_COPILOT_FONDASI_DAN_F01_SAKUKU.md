@@ -700,7 +700,7 @@ Aturan:
 
 - [ ] Periksa `git status --short`, branch aktif, dan perubahan stage sebelumnya.
 - [ ] Konfirmasi proyek Firebase dan kredensial verifikasi backend tersedia tanpa menampilkan nilainya.
-- [ ] Catat nama variabel lingkungan Firebase yang dibutuhkan pada `backend/.env.example` dengan nilai kosong.
+- [ ] Catat `FIREBASE_PROJECT_ID`, `FIREBASE_CREDENTIALS`, dan `ADMIN_EMAIL` pada `backend/.env.example` dengan nilai kosong.
 - [ ] Pastikan file service account/private key masuk `.gitignore` bila mekanisme kredensial file dipakai.
 - [ ] Pasang pustaka verifikasi Firebase resmi/terpercaya yang kompatibel dengan Laravel 13 dan PHP 8.4.
 - [ ] Buat layanan khusus verifikasi Firebase ID Token agar controller tidak bergantung langsung pada detail pustaka.
