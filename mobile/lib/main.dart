@@ -8,6 +8,8 @@ import 'app/sakuku_app.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/session_storage.dart';
 import 'features/auth/data/auth_controller.dart';
+import 'features/wallet/data/wallet_controller.dart';
+import 'features/wallet/data/wallet_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,10 +22,20 @@ Future<void> main() async {
     apiClient: ApiClient(),
     sessionStorage: SessionStorage(),
   );
+  final apiClient = ApiClient();
+  final walletController = WalletController(
+    repository: WalletRepository(
+      apiClient: apiClient,
+      sessionTokenProvider: () => authController.sessionToken,
+    ),
+  );
 
   runApp(
-    ChangeNotifierProvider.value(
-      value: authController,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: authController),
+        ChangeNotifierProvider.value(value: walletController),
+      ],
       child: const SakukuApp(),
     ),
   );

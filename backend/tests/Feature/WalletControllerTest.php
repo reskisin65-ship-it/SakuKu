@@ -199,6 +199,46 @@ class WalletControllerTest extends TestCase
         ]);
     }
 
+    public function test_name_can_change_with_same_initial_balance_after_transactions(): void
+    {
+        $user = User::factory()->create();
+        $wallet = Wallet::factory()->create([
+            'user_id' => $user->id,
+            'name' => 'Nama Lama',
+            'initial_balance' => 100,
+        ]);
+        Transaction::factory()->create([
+            'user_id' => $user->id,
+            'wallet_id' => $wallet->id,
+            'category_id' => null,
+            'type' => 'pendapatan',
+            'amount' => 10,
+        ]);
+
+        $this->withToken($this->createToken($user))
+            ->putJson("/api/v1/wallets/{$wallet->id}", [
+                'name' => 'Nama Baru',
+                'initial_balance' => 100,
+            ])
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'message' => 'Dompet berhasil diperbarui.',
+                'data' => [
+                    'id' => $wallet->id,
+                    'name' => 'Nama Baru',
+                    'initial_balance' => 100,
+                    'balance' => 110,
+                ],
+            ]);
+
+        $this->assertDatabaseHas('wallets', [
+            'id' => $wallet->id,
+            'name' => 'Nama Baru',
+            'initial_balance' => 100,
+        ]);
+    }
+
     public function test_wallet_validation_and_ownership_are_enforced(): void
     {
         $role = Role::factory()->pengguna()->create();

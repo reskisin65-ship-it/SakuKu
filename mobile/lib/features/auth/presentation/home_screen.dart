@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/auth_controller.dart';
+import '../../wallet/presentation/wallet_list_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -35,6 +36,18 @@ class HomeScreen extends StatelessWidget {
                 Text(user.email),
                 Text('Role: ${user.role}'),
                 Text('Mata uang: ${user.currency}'),
+                const SizedBox(height: 24),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const WalletListScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.account_balance_wallet),
+                  label: const Text('Kelola Dompet'),
+                ),
               ],
             ),
           ),

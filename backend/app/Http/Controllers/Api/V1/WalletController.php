@@ -70,6 +70,8 @@ final class WalletController extends Controller
         if (
             array_key_exists('initial_balance', $validated)
             && $wallet->transactions()->exists()
+            && round((float) $wallet->initial_balance, 2)
+                !== round((float) $validated['initial_balance'], 2)
         ) {
             throw ValidationException::withMessages([
                 'initial_balance' => [

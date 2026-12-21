@@ -56,4 +56,64 @@ void main() {
       ),
     );
   });
+
+  test('api client maps field errors from 422 response', () async {
+    final client = ApiClient(
+      client: MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'success': false,
+            'message': 'Data permintaan tidak valid.',
+            'errors': {
+              'initial_balance': [
+                'Saldo awal tidak dapat diubah setelah dompet memiliki transaksi.',
+              ],
+            },
+          }),
+          422,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    await expectLater(
+      client.updateWallet('session-token', 1, {'initial_balance': 500}),
+      throwsA(
+        isA<ApiException>()
+            .having((error) => error.statusCode, 'statusCode', 422)
+            .having(
+              (error) => error.fieldErrors['initial_balance'],
+              'initial_balance error',
+              [
+                'Saldo awal tidak dapat diubah setelah dompet memiliki transaksi.',
+              ],
+            ),
+      ),
+    );
+  });
+
+  test('wallets sends bearer token and archived query', () async {
+    final client = ApiClient(
+      client: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.query, 'include_archived=1');
+        expect(request.headers['Authorization'], 'Bearer session-token');
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'message': 'Permintaan berhasil.',
+            'data': {'wallets': [], 'total_balance': 0},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final response = await client.wallets(
+      'session-token',
+      includeArchived: true,
+    );
+    expect(response['data']['wallets'], isEmpty);
+  });
 }

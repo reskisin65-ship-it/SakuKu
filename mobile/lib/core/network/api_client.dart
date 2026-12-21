@@ -5,10 +5,11 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 
 class ApiException implements Exception {
-  ApiException(this.statusCode, this.message);
+  ApiException(this.statusCode, this.message, {this.fieldErrors = const {}});
 
   final int statusCode;
   final String message;
+  final Map<String, List<String>> fieldErrors;
 
   @override
   String toString() => message;
@@ -31,6 +32,57 @@ class ApiClient {
     return _post('/auth/logout', null, sessionToken);
   }
 
+  Future<Map<String, dynamic>> wallets(
+    String sessionToken, {
+    bool includeArchived = false,
+  }) async {
+    final query = includeArchived ? '?include_archived=1' : '';
+    return _get('/wallets$query', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> createWallet(
+    String sessionToken,
+    Map<String, dynamic> body,
+  ) async {
+    return _post('/wallets', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> updateWallet(
+    String sessionToken,
+    int walletId,
+    Map<String, dynamic> body,
+  ) async {
+    return _put('/wallets/$walletId', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> deleteWallet(
+    String sessionToken,
+    int walletId,
+  ) async {
+    return _delete('/wallets/$walletId', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> archiveWallet(
+    String sessionToken,
+    int walletId,
+  ) async {
+    return _post('/wallets/$walletId/archive', null, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> unarchiveWallet(
+    String sessionToken,
+    int walletId,
+  ) async {
+    return _post('/wallets/$walletId/unarchive', null, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> transfer(
+    String sessionToken,
+    Map<String, dynamic> body,
+  ) async {
+    return _post('/wallets/transfer', body, sessionToken);
+  }
+
   Future<Map<String, dynamic>> _get(String path, String sessionToken) async {
     final response = await _client.get(
       Uri.parse('${ApiConfig.baseUrl}$path'),
@@ -48,6 +100,27 @@ class ApiClient {
       Uri.parse('${ApiConfig.baseUrl}$path'),
       headers: _headers(sessionToken),
       body: body == null ? null : jsonEncode(body),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _put(
+    String path,
+    Map<String, dynamic> body,
+    String sessionToken,
+  ) async {
+    final response = await _client.put(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(sessionToken),
+      body: jsonEncode(body),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _delete(String path, String sessionToken) async {
+    final response = await _client.delete(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(sessionToken),
     );
     return _decode(response);
   }
@@ -73,11 +146,25 @@ class ApiClient {
     }
 
     final message = payload['message'];
+    final fieldErrors = <String, List<String>>{};
+    final rawErrors = payload['errors'];
+    if (rawErrors is Map) {
+      for (final entry in rawErrors.entries) {
+        final value = entry.value;
+        if (value is List) {
+          fieldErrors[entry.key.toString()] = value
+              .whereType<String>()
+              .toList();
+        }
+      }
+    }
+
     throw ApiException(
       response.statusCode,
       message is String && message.isNotEmpty
           ? message
           : 'Permintaan tidak dapat diproses.',
+      fieldErrors: fieldErrors,
     );
   }
 }

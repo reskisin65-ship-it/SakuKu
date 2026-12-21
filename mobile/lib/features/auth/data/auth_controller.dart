@@ -27,6 +27,7 @@ class AuthController extends ChangeNotifier {
   bool get loading => _loading;
   String? get error => _error;
   AuthUser? get user => _user;
+  String? get sessionToken => _sessionToken;
 
   Future<void> initialize() async {
     _loading = true;
