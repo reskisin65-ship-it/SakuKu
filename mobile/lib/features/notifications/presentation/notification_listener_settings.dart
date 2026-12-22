@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,15 +22,32 @@ class NotificationListenerSettings extends StatefulWidget {
 }
 
 class _NotificationListenerSettingsState
-    extends State<NotificationListenerSettings> {
+    extends State<NotificationListenerSettings>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<WalletController>().load();
       context.read<BudgetController>().loadCategories();
       context.read<NotificationListenerController>().refreshPermission();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(
+        context.read<NotificationListenerController>().refreshPermission(),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

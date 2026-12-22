@@ -103,7 +103,9 @@ class MainActivity : FlutterActivity() {
         val componentName = ComponentName(
             this,
             SakuKuNotificationListenerService::class.java
-        ).flattenToString()
-        return enabledListeners.split(':').any { it == componentName }
+        )
+        return enabledListeners.split(':').any {
+            ComponentName.unflattenFromString(it) == componentName
+        }
     }
 }

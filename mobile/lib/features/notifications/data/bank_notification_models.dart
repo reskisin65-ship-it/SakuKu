@@ -18,17 +18,17 @@ const bankNotificationSources = [
   BankNotificationSource(
     id: 'bni',
     label: 'BNI',
-    packages: ['src.com.bni', 'com.bni'],
+    packages: ['id.bni.wondr', 'src.com.bni'],
   ),
   BankNotificationSource(
     id: 'mandiri',
     label: 'Mandiri',
-    packages: ['com.bankmandiri.mandirionline'],
+    packages: ['id.bmri.livin'],
   ),
   BankNotificationSource(
     id: 'seabank',
     label: 'SeaBank',
-    packages: ['com.seabank.seabank'],
+    packages: ['id.co.bankbkemobile.digitalbank'],
   ),
 ];
 

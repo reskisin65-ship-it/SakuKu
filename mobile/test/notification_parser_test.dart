@@ -3,11 +3,28 @@ import 'package:sakuku/features/notifications/data/bank_notification_models.dart
 import 'package:sakuku/features/notifications/data/notification_parser.dart';
 
 void main() {
+  test('maps current bank app packages and rejects removed package IDs', () {
+    expect(bankNotificationSourceForPackage('id.bni.wondr')?.id, 'bni');
+    expect(bankNotificationSourceForPackage('src.com.bni')?.id, 'bni');
+    expect(bankNotificationSourceForPackage('id.bmri.livin')?.id, 'mandiri');
+    expect(
+      bankNotificationSourceForPackage('id.co.bankbkemobile.digitalbank')?.id,
+      'seabank',
+    );
+
+    expect(bankNotificationSourceForPackage('com.bni'), isNull);
+    expect(
+      bankNotificationSourceForPackage('com.bankmandiri.mandirionline'),
+      isNull,
+    );
+    expect(bankNotificationSourceForPackage('com.seabank.seabank'), isNull);
+  });
+
   test('extracts BNI debit amount and merchant', () {
     final candidate = NotificationParser.parse(
       bankNotificationSources[0],
       NotificationEvent(
-        packageName: 'src.com.bni',
+        packageName: 'id.bni.wondr',
         postTime: 1766372400000,
         title: null,
         text:
@@ -27,7 +44,7 @@ void main() {
     final candidate = NotificationParser.parse(
       bankNotificationSources[1],
       NotificationEvent(
-        packageName: 'com.bankmandiri.mandirionline',
+        packageName: 'id.bmri.livin',
         postTime: 1766372400000,
         title: null,
         text:
@@ -46,7 +63,7 @@ void main() {
     final candidate = NotificationParser.parse(
       bankNotificationSources[2],
       NotificationEvent(
-        packageName: 'com.seabank.seabank',
+        packageName: 'id.co.bankbkemobile.digitalbank',
         postTime: 1766372400000,
         title: null,
         text: 'Pembayaran Rp99.999 ke MERCHANT FIKTIF berhasil.',
