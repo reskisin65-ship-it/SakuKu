@@ -1,4 +1,9 @@
-const hiddenBalance = 'Rp••••••';
+const hiddenBalance = 'Rp ••••••';
+
+// Mata uang pilihan pengguna, diisi dari data profil
+String activeCurrency = 'IDR';
+
+const currencySymbols = {'IDR': 'Rp', 'USD': r'$', 'SGD': r'S$', 'MYR': 'RM'};
 
 String formatRupiah(double value) {
   final digits = value.round().toString();
@@ -10,5 +15,6 @@ String formatRupiah(double value) {
       buffer.write('.');
     }
   }
-  return 'Rp$buffer';
+  final symbol = currencySymbols[activeCurrency] ?? activeCurrency;
+  return activeCurrency == 'IDR' ? '$symbol$buffer' : '$symbol $buffer';
 }

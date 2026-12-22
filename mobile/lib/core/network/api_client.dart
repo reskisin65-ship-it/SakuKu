@@ -31,6 +31,32 @@ class ApiClient {
     return _get('/me', sessionToken);
   }
 
+      // Unggah foto profil
+  Future<Map<String, dynamic>> uploadPhoto(
+    String sessionToken,
+    String path,
+  ) async {
+    final request =
+        http.MultipartRequest(
+            'POST',
+            Uri.parse('${ApiConfig.baseUrl}/me/photo'),
+          )
+          ..headers['Accept'] = 'application/json'
+          ..headers['Authorization'] = 'Bearer $sessionToken'
+          ..files.add(await http.MultipartFile.fromPath('photo', path));
+
+    return _decode(await http.Response.fromStream(await _client.send(request)));
+  }
+  
+    // Ubah nama profil
+    Future<Map<String, dynamic>> updateProfile(
+    String sessionToken,
+    String name,
+    String currency,
+  ) async {
+    return _put('/me', {'name': name, 'currency': currency}, sessionToken);
+  }
+  
   Future<Map<String, dynamic>> logout(String sessionToken) async {
     return _post('/auth/logout', null, sessionToken);
   }
@@ -140,6 +166,19 @@ class ApiClient {
   ) async {
     return _get('/categories?type=$type', sessionToken);
   }
+
+  // BARU: tambah (tanpa id) atau ubah (dengan id) kategori
+  Future<void> saveCategory(
+    String sessionToken,
+    Map<String, dynamic> body, [
+    int? id,
+  ]) => id == null
+      ? _post('/categories', body, sessionToken)
+      : _put('/categories/$id', body, sessionToken);
+
+  // BARU: hapus kategori
+  Future<void> deleteCategory(String sessionToken, int id) =>
+      _delete('/categories/$id', sessionToken);
 
   Future<Map<String, dynamic>> home(
     String sessionToken,
