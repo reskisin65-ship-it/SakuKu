@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../auth/data/auth_controller.dart';
 import '../../notifications/data/notification_service.dart';
+import '../../notifications/presentation/notification_listener_settings.dart';
 import '../../security/presentation/security_settings.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -24,6 +25,8 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(),
               SecuritySettings(auth: auth),
+              const Divider(),
+              const NotificationListenerSettings(),
               const Divider(),
               SwitchListTile(
                 secondary: const Icon(Icons.notifications_outlined),

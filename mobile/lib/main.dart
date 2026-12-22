@@ -16,6 +16,9 @@ import 'features/home/data/home_controller.dart';
 import 'features/home/data/home_repository.dart';
 import 'features/notifications/data/notification_service.dart';
 import 'features/notifications/data/notification_storage.dart';
+import 'features/notifications/data/notification_confirmation_queue.dart';
+import 'features/notifications/data/notification_listener_bridge.dart';
+import 'features/notifications/data/notification_listener_controller.dart';
 import 'features/security/data/app_lock_controller.dart';
 import 'features/security/data/app_security_storage.dart';
 import 'features/security/data/balance_visibility_controller.dart';
@@ -51,6 +54,13 @@ Future<void> main() async {
     connectivity: ConnectivityPlusMonitor(Connectivity()),
   );
   authController.attachOfflineSyncService(offlineSyncService);
+  final notificationListenerController = NotificationListenerController(
+    storage: NotificationStorage(),
+    bridge: NotificationListenerBridge(),
+    queue: NotificationConfirmationQueue(),
+    offlineSync: offlineSyncService,
+  );
+  await notificationListenerController.initialize();
   final navigatorKey = GlobalKey<NavigatorState>();
   final appSecurityStorage = SecureAppSecurityStorage();
   final appLockController = AppLockController(storage: appSecurityStorage);
@@ -90,6 +100,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: homeController),
         ChangeNotifierProvider.value(value: notificationService),
         ChangeNotifierProvider.value(value: offlineSyncService),
+        ChangeNotifierProvider.value(value: notificationListenerController),
         ChangeNotifierProvider.value(value: appLockController),
         ChangeNotifierProvider.value(value: balanceVisibilityController),
       ],
