@@ -38,6 +38,11 @@ void main() {
   testWidgets('home renders summary content when data is available', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(384, 840);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final controller = HomeController(
       repository: _DataHomeRepository(_sampleHomeModel()),
     );
@@ -68,6 +73,8 @@ void main() {
     expect(find.text('Pemasukan'), findsOneWidget);
     expect(find.text('Pengeluaran'), findsOneWidget);
     expect(find.text('Sisa Bulan Ini'), findsOneWidget);
+    expect(find.text('BCA'), findsOneWidget);
+    expect(find.text('SeaBank'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
@@ -142,9 +149,49 @@ HomeModel _sampleHomeModel() {
     wallets: [
       HomeWallet(
         id: 1,
-        name: 'Dompet Utama',
-        type: 'cash',
-        balance: 1250000,
+        name: 'BCA',
+        type: 'bank',
+        balance: 1500000,
+        icon: null,
+        color: null,
+      ),
+      HomeWallet(
+        id: 2,
+        name: 'BNI',
+        type: 'bank',
+        balance: 2750000,
+        icon: null,
+        color: null,
+      ),
+      HomeWallet(
+        id: 3,
+        name: 'BRI',
+        type: 'bank',
+        balance: 3000000,
+        icon: null,
+        color: null,
+      ),
+      HomeWallet(
+        id: 4,
+        name: 'DANA',
+        type: 'e_wallet',
+        balance: 125000,
+        icon: null,
+        color: null,
+      ),
+      HomeWallet(
+        id: 5,
+        name: 'Mandiri',
+        type: 'bank',
+        balance: 900000,
+        icon: null,
+        color: null,
+      ),
+      HomeWallet(
+        id: 6,
+        name: 'SeaBank',
+        type: 'bank',
+        balance: 600000,
         icon: null,
         color: null,
       ),

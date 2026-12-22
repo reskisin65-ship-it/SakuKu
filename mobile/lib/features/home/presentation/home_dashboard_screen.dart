@@ -262,7 +262,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 8,
           mainAxisSpacing: 8,
-          childAspectRatio: 2.25,
+          childAspectRatio: 1.95,
           children: [
             for (final wallet in data.wallets)
               _WalletSummaryCard(
