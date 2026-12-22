@@ -34,15 +34,21 @@ class _NotificationConfirmationScreenState
   late int? _walletId;
   late int? _categoryId;
   late DateTime _transactionDate;
+  late String _transactionType;
+  int? _transferWalletId;
 
   @override
   void initState() {
     super.initState();
-    _amountController.text = widget.candidate.amount.toStringAsFixed(0);
+    _amountController.text =
+        (widget.candidate.transferAmount ?? widget.candidate.amount)
+            .toStringAsFixed(0);
     _merchantController.text = widget.candidate.merchant ?? '';
     _walletId = widget.initialWalletId;
     _categoryId = widget.initialCategoryId;
     _transactionDate = widget.candidate.transactionDate;
+    _transactionType = widget.candidate.transactionType;
+    _transferWalletId = widget.candidate.transferToWalletId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<WalletController>().load();
       context.read<BudgetController>().loadCategories();
@@ -65,13 +71,18 @@ class _NotificationConfirmationScreenState
       BudgetController
     >(
       builder: (context, listener, wallets, budgets, _) {
-        final categories = widget.candidate.transactionType == 'pendapatan'
+        final categories = _transactionType == 'pendapatan'
             ? budgets.incomeCategories
             : budgets.categories;
+        final feeCategoryRequired =
+            _transactionType == 'transfer' &&
+            widget.candidate.adminFeeAmount > 0;
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              widget.candidate.transactionType == 'pendapatan'
+              _transactionType == 'transfer'
+                  ? 'Konfirmasi transfer'
+                  : _transactionType == 'pendapatan'
                   ? 'Konfirmasi pemasukan'
                   : 'Konfirmasi pengeluaran',
             ),
@@ -88,6 +99,48 @@ class _NotificationConfirmationScreenState
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _transactionType,
+                    decoration: const InputDecoration(labelText: 'Jenis'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'pengeluaran',
+                        child: Text('Pengeluaran'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'pendapatan',
+                        child: Text('Pemasukan'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'transfer',
+                        child: Text('Transfer antar dompet'),
+                      ),
+                    ],
+                    onChanged: (type) {
+                      if (type == null) {
+                        return;
+                      }
+                      setState(() {
+                        if (_transactionType == 'transfer' &&
+                            type != 'transfer' &&
+                            widget.candidate.isTransfer) {
+                          _amountController.text = widget.candidate.amount
+                              .toStringAsFixed(0);
+                        } else if (type == 'transfer' &&
+                            widget.candidate.isTransfer) {
+                          _amountController.text =
+                              (widget.candidate.transferAmount ??
+                                      widget.candidate.amount)
+                                  .toStringAsFixed(0);
+                        }
+                        if (type != 'transfer' && type != _transactionType) {
+                          _categoryId = null;
+                        }
+                        _transactionType = type;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _amountController,
                     keyboardType: const TextInputType.numberWithOptions(
@@ -115,7 +168,9 @@ class _NotificationConfirmationScreenState
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     initialValue: _walletId,
-                    decoration: const InputDecoration(labelText: 'Dompet'),
+                    decoration: const InputDecoration(
+                      labelText: 'Dompet sumber',
+                    ),
                     items: wallets.wallets
                         .map(
                           (wallet) => DropdownMenuItem(
@@ -126,28 +181,79 @@ class _NotificationConfirmationScreenState
                         .toList(),
                     validator: (value) =>
                         value == null ? 'Pilih dompet.' : null,
-                    onChanged: (value) => setState(() => _walletId = value),
+                    onChanged: (value) => setState(() {
+                      _walletId = value;
+                      if (_transferWalletId == value) {
+                        _transferWalletId = null;
+                      }
+                    }),
                   ),
+                  if (_transactionType == 'transfer') ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int>(
+                      initialValue: _transferWalletId,
+                      decoration: const InputDecoration(
+                        labelText: 'Dompet pasangan',
+                      ),
+                      items: wallets.wallets
+                          .where(
+                            (wallet) =>
+                                !wallet.isArchived && wallet.id != _walletId,
+                          )
+                          .map(
+                            (wallet) => DropdownMenuItem(
+                              value: wallet.id,
+                              child: Text(wallet.name),
+                            ),
+                          )
+                          .toList(),
+                      validator: (value) =>
+                          value == null ? 'Pilih dompet pasangan.' : null,
+                      onChanged: (value) =>
+                          setState(() => _transferWalletId = value),
+                    ),
+                    if (widget.candidate.adminFeeAmount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Biaya admin ${widget.candidate.adminFeeAmount.toStringAsFixed(0)} '
+                          'dicatat sebagai pengeluaran dari dompet sumber.',
+                        ),
+                      ),
+                  ],
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: _categoryId,
-                    decoration: const InputDecoration(labelText: 'Kategori'),
-                    items: categories
-                        .where(
-                          (category) =>
-                              category.type == widget.candidate.transactionType,
-                        )
-                        .map(
-                          (category) => DropdownMenuItem(
-                            value: category.id,
-                            child: Text(category.name),
-                          ),
-                        )
-                        .toList(),
-                    validator: (value) =>
-                        value == null ? 'Pilih kategori.' : null,
-                    onChanged: (value) => setState(() => _categoryId = value),
-                  ),
+                  if (_transactionType != 'transfer' || feeCategoryRequired)
+                    DropdownButtonFormField<int>(
+                      initialValue:
+                          categories.any(
+                            (category) => category.id == _categoryId,
+                          )
+                          ? _categoryId
+                          : null,
+                      decoration: InputDecoration(
+                        labelText: feeCategoryRequired
+                            ? 'Kategori biaya admin'
+                            : 'Kategori',
+                      ),
+                      items: categories
+                          .where(
+                            (category) =>
+                                category.type ==
+                                (_transactionType == 'pendapatan'
+                                    ? 'pendapatan'
+                                    : 'pengeluaran'),
+                          )
+                          .map(
+                            (category) => DropdownMenuItem(
+                              value: category.id,
+                              child: Text(category.name),
+                            ),
+                          )
+                          .toList(),
+                      validator: (value) =>
+                          value == null ? 'Pilih kategori.' : null,
+                      onChanged: (value) => setState(() => _categoryId = value),
+                    ),
                   const SizedBox(height: 12),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -206,7 +312,11 @@ class _NotificationConfirmationScreenState
     }
     final walletId = _walletId;
     final categoryId = _categoryId;
-    if (walletId == null || categoryId == null) {
+    final categoryRequired =
+        _transactionType != 'transfer' || widget.candidate.adminFeeAmount > 0;
+    if (walletId == null ||
+        (categoryRequired && categoryId == null) ||
+        (_transactionType == 'transfer' && _transferWalletId == null)) {
       return;
     }
     OfflineSubmissionResult result;
@@ -214,12 +324,14 @@ class _NotificationConfirmationScreenState
       result = await listener.confirm(
         widget.candidate,
         walletId: walletId,
-        categoryId: categoryId,
+        categoryId: categoryRequired ? categoryId : null,
         amount: _parseAmount(_amountController.text),
         merchant: _merchantController.text.trim().isEmpty
             ? null
             : _merchantController.text.trim(),
         transactionDate: _transactionDate,
+        transactionType: _transactionType,
+        transferToWalletId: _transferWalletId,
       );
     } on ApiException {
       if (context.mounted) {

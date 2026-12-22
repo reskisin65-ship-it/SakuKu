@@ -86,6 +86,69 @@ class WalletController extends ChangeNotifier {
     });
   }
 
+  Future<WalletModel?> ensureNamedWallet({
+    required String name,
+    required String type,
+  }) async {
+    if (_mutating) {
+      return null;
+    }
+    final normalizedName = name.trim().toLowerCase();
+    if (normalizedName.isEmpty) {
+      _error = 'Nama dompet aplikasi tidak valid.';
+      notifyListeners();
+      return null;
+    }
+
+    _mutating = true;
+    _error = null;
+    _fieldErrors = const {};
+    notifyListeners();
+
+    try {
+      final existingWallets = await _repository.list(includeArchived: true);
+      final matchingWallets =
+          existingWallets.wallets
+              .where(
+                (wallet) => wallet.name.trim().toLowerCase() == normalizedName,
+              )
+              .toList()
+            ..sort(
+              (a, b) => a.isArchived == b.isArchived
+                  ? 0
+                  : a.isArchived
+                  ? 1
+                  : -1,
+            );
+      final matchingWallet = matchingWallets.isEmpty
+          ? null
+          : matchingWallets.first;
+      final wallet = matchingWallet == null
+          ? await _repository.create({
+              'name': name.trim(),
+              'type': type,
+              'initial_balance': 0,
+            })
+          : matchingWallet.isArchived
+          ? await _repository.unarchive(matchingWallet.id)
+          : matchingWallet;
+      final refreshedWallets = await _repository.list();
+      _wallets = refreshedWallets.wallets;
+      _totalBalance = refreshedWallets.totalBalance;
+      return wallet;
+    } on ApiException catch (error) {
+      _error = error.message;
+      _fieldErrors = error.fieldErrors;
+    } on Object {
+      _error =
+          'Dompet aplikasi gagal disiapkan. Periksa koneksi dan coba lagi.';
+    } finally {
+      _mutating = false;
+      notifyListeners();
+    }
+    return null;
+  }
+
   Future<WalletTransferResult?> transfer(Map<String, dynamic> body) async {
     _mutating = true;
     _error = null;

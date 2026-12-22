@@ -73,9 +73,18 @@ class OfflineSyncService extends ChangeNotifier {
       }
 
       final pending = await _queue.getPending();
-      for (var offset = 0; offset < pending.length; offset += 50) {
-        final batch = pending.skip(offset).take(50).toList();
+      final transactions = pending
+          .where((item) => item.payload['operation'] != 'wallet_transfer')
+          .toList();
+      final transfers = pending
+          .where((item) => item.payload['operation'] == 'wallet_transfer')
+          .toList();
+      for (var offset = 0; offset < transactions.length; offset += 50) {
+        final batch = transactions.skip(offset).take(50).toList();
         await _syncBatch(sessionToken, batch);
+      }
+      for (final transfer in transfers) {
+        await _syncTransfer(sessionToken, transfer);
       }
     } on Object {
       debugPrint('Sinkronisasi antrean transaksi gagal.');
@@ -143,6 +152,65 @@ class OfflineSyncService extends ChangeNotifier {
     return OfflineSubmissionResult(status: OfflineSubmissionStatus.queued);
   }
 
+  Future<OfflineSubmissionResult> submitTransfer(
+    Map<String, dynamic> payload,
+  ) async {
+    final clientUuid = payload['client_uuid'];
+    if (clientUuid is! String || clientUuid.isEmpty) {
+      throw ArgumentError('client_uuid wajib diisi.');
+    }
+    final transferPayload = {...payload, 'operation': 'wallet_transfer'};
+
+    if (!await _isOnline()) {
+      await _queue.enqueue(transferPayload);
+      await load();
+      return OfflineSubmissionResult(status: OfflineSubmissionStatus.queued);
+    }
+
+    final sessionToken = _sessionTokenProvider();
+    if (sessionToken == null) {
+      throw StateError('Sesi pengguna tidak tersedia.');
+    }
+
+    try {
+      await _apiClient.transfer(
+        sessionToken,
+        _transferRequestPayload(transferPayload),
+      );
+      await _queue.delete(clientUuid);
+      await load();
+      return OfflineSubmissionResult(status: OfflineSubmissionStatus.synced);
+    } on ApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        rethrow;
+      }
+      if (error.statusCode >= 500) {
+        await _queue.enqueue(transferPayload);
+        await _queue.markNetworkFailure(
+          clientUuid,
+          'Pengiriman gagal. Akan dicoba lagi.',
+        );
+        await load();
+        return OfflineSubmissionResult(status: OfflineSubmissionStatus.queued);
+      }
+      await _queue.enqueue(transferPayload);
+      await _queue.markRejected(clientUuid, error.message);
+      await load();
+      return OfflineSubmissionResult(
+        status: OfflineSubmissionStatus.rejected,
+        reason: error.message,
+      );
+    } on Object {
+      await _queue.enqueue(transferPayload);
+      await _queue.markNetworkFailure(
+        clientUuid,
+        'Pengiriman gagal. Akan dicoba lagi.',
+      );
+      await load();
+      return OfflineSubmissionResult(status: OfflineSubmissionStatus.queued);
+    }
+  }
+
   Future<void> retry(String clientUuid) async {
     await _queue.retry(clientUuid);
     await sync();
@@ -199,6 +267,44 @@ class OfflineSyncService extends ChangeNotifier {
       }
     }
   }
+
+  Future<void> _syncTransfer(
+    String sessionToken,
+    OfflineTransaction transfer,
+  ) async {
+    try {
+      await _apiClient.transfer(
+        sessionToken,
+        _transferRequestPayload(transfer.payload),
+      );
+      await _queue.delete(transfer.clientUuid);
+    } on ApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
+        await _queue.markNetworkFailure(
+          transfer.clientUuid,
+          'Sesi perlu diperbarui sebelum transfer disinkronkan.',
+        );
+      } else if (error.statusCode < 500) {
+        await _queue.markRejected(transfer.clientUuid, error.message);
+      } else {
+        await _queue.markNetworkFailure(
+          transfer.clientUuid,
+          'Pengiriman gagal. Akan dicoba lagi.',
+        );
+      }
+    } on Object {
+      await _queue.markNetworkFailure(
+        transfer.clientUuid,
+        'Pengiriman gagal. Akan dicoba lagi.',
+      );
+    }
+  }
+
+  Map<String, dynamic> _transferRequestPayload(Map<String, dynamic> payload) =>
+      {
+        for (final entry in payload.entries)
+          if (entry.key != 'operation') entry.key: entry.value,
+      };
 
   Future<List<Map<String, dynamic>>> _syncBatchApi(
     String sessionToken,

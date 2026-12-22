@@ -17,6 +17,7 @@ final class TransferWalletRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'client_uuid' => ['sometimes', 'required', 'uuid'],
             'from_wallet_id' => ['required', 'integer'],
             'to_wallet_id' => ['required', 'integer', 'different:from_wallet_id'],
             'amount' => ['required', 'numeric', 'gt:0'],

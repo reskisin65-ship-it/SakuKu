@@ -208,6 +208,15 @@ class BankNotificationCandidate {
     required this.suggestedCategoryName,
     required this.transactionType,
     required this.walletId,
+    this.categoryId,
+    this.transferToWalletId,
+    this.transferToWalletName,
+    this.transferAmount,
+    this.adminFeeAmount = 0,
+    this.pairedIdentity,
+    this.holdUntilMilliseconds,
+    this.notificationSent = false,
+    this.autoRecord = false,
   });
 
   factory BankNotificationCandidate.fromRow(Map<String, Object?> row) {
@@ -227,6 +236,15 @@ class BankNotificationCandidate {
       suggestedCategoryName: row['suggested_category'] as String,
       transactionType: row['transaction_type'] as String? ?? 'pengeluaran',
       walletId: row['wallet_id'] as int?,
+      categoryId: row['category_id'] as int?,
+      transferToWalletId: row['transfer_to_wallet_id'] as int?,
+      transferToWalletName: row['transfer_to_wallet_name'] as String?,
+      transferAmount: (row['transfer_amount'] as num?)?.toDouble(),
+      adminFeeAmount: (row['admin_fee_amount'] as num?)?.toDouble() ?? 0,
+      pairedIdentity: row['paired_identity'] as String?,
+      holdUntilMilliseconds: row['hold_until'] as int?,
+      notificationSent: row['notification_sent'] == 1,
+      autoRecord: row['auto_record'] == 1,
     );
   }
 
@@ -239,17 +257,23 @@ class BankNotificationCandidate {
   final String suggestedCategoryName;
   final String transactionType;
   final int? walletId;
+  final int? categoryId;
+  final int? transferToWalletId;
+  final String? transferToWalletName;
+  final double? transferAmount;
+  final double adminFeeAmount;
+  final String? pairedIdentity;
+  final int? holdUntilMilliseconds;
+  final bool notificationSent;
+  final bool autoRecord;
 
   String get sourceName => sourceLabel;
+  bool get isTransfer => transactionType == 'transfer';
+  int get notificationId => notificationIdForIdentity(identity);
 
   String get identity => '$sourceId|$postTime|${amount.toStringAsFixed(2)}';
 
-  String get clientUuid {
-    final digest = sha256.convert(utf8.encode(identity)).toString();
-    return '${digest.substring(0, 8)}-${digest.substring(8, 12)}-'
-        '${digest.substring(12, 16)}-${digest.substring(16, 20)}-'
-        '${digest.substring(20, 32)}';
-  }
+  String get clientUuid => notificationUuidFromSeed(identity);
 
   Map<String, Object?> toRow() {
     return {
@@ -263,10 +287,32 @@ class BankNotificationCandidate {
       'suggested_category': suggestedCategoryName,
       'transaction_type': transactionType,
       'wallet_id': walletId,
+      'category_id': categoryId,
+      'transfer_to_wallet_id': transferToWalletId,
+      'transfer_to_wallet_name': transferToWalletName,
+      'transfer_amount': transferAmount,
+      'admin_fee_amount': adminFeeAmount,
+      'paired_identity': pairedIdentity,
+      'hold_until': holdUntilMilliseconds,
+      'notification_sent': notificationSent ? 1 : 0,
+      'auto_record': autoRecord ? 1 : 0,
     };
   }
 
-  BankNotificationCandidate copyWith({int? walletId}) {
+  BankNotificationCandidate copyWith({
+    int? walletId,
+    int? categoryId,
+    String? transactionType,
+    int? transferToWalletId,
+    String? transferToWalletName,
+    double? transferAmount,
+    double? adminFeeAmount,
+    String? pairedIdentity,
+    int? holdUntilMilliseconds,
+    bool? notificationSent,
+    bool? autoRecord,
+    bool clearHoldUntil = false,
+  }) {
     return BankNotificationCandidate(
       sourceId: sourceId,
       sourceLabel: sourceLabel,
@@ -275,8 +321,39 @@ class BankNotificationCandidate {
       amount: amount,
       merchant: merchant,
       suggestedCategoryName: suggestedCategoryName,
-      transactionType: transactionType,
+      transactionType: transactionType ?? this.transactionType,
       walletId: walletId ?? this.walletId,
+      categoryId: categoryId ?? this.categoryId,
+      transferToWalletId: transferToWalletId ?? this.transferToWalletId,
+      transferToWalletName: transferToWalletName ?? this.transferToWalletName,
+      transferAmount: transferAmount ?? this.transferAmount,
+      adminFeeAmount: adminFeeAmount ?? this.adminFeeAmount,
+      pairedIdentity: pairedIdentity ?? this.pairedIdentity,
+      holdUntilMilliseconds: clearHoldUntil
+          ? null
+          : holdUntilMilliseconds ?? this.holdUntilMilliseconds,
+      notificationSent: notificationSent ?? this.notificationSent,
+      autoRecord: autoRecord ?? this.autoRecord,
     );
   }
+}
+
+int notificationIdForIdentity(String identity) {
+  final digest = sha256.convert(utf8.encode(identity)).toString();
+  return int.parse(digest.substring(0, 7), radix: 16);
+}
+
+String notificationFeeUuid(BankNotificationCandidate candidate) =>
+    notificationUuidFromSeed('${candidate.clientUuid}:fee');
+
+String notificationUuidFromSeed(String seed) {
+  final digest = sha256.convert(utf8.encode(seed)).toString();
+  final variant = ((int.parse(digest[16], radix: 16) & 0x3) | 0x8)
+      .toRadixString(16);
+  final value =
+      '${digest.substring(0, 12)}5${digest.substring(13, 16)}$variant'
+      '${digest.substring(17, 32)}';
+  return '${value.substring(0, 8)}-${value.substring(8, 12)}-'
+      '${value.substring(12, 16)}-${value.substring(16, 20)}-'
+      '${value.substring(20, 32)}';
 }
