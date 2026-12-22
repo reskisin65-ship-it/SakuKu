@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../data/auth_controller.dart';
 import '../data/auth_validators.dart';
 
@@ -17,6 +19,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  bool _hidePassword = true;
+  bool _hideConfirmation = true;
 
   @override
   void dispose() {
@@ -32,88 +36,146 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Consumer<AuthController>(
       builder: (context, auth, _) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Daftar SakuKu')),
+          backgroundColor: AppPalette.canvas,
           body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+            child: SingleChildScrollView(
+              child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Buat akun',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 24),
-                        TextFormField(
-                          controller: _nameController,
-                          decoration: const InputDecoration(labelText: 'Nama'),
-                          validator: AuthValidators.name,
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _emailController,
-                          decoration: const InputDecoration(labelText: 'Email'),
-                          keyboardType: TextInputType.emailAddress,
-                          validator: AuthValidators.email,
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _passwordController,
-                          decoration: const InputDecoration(
-                            labelText: 'Kata sandi',
-                          ),
-                          obscureText: true,
-                          validator: AuthValidators.password,
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: _confirmController,
-                          decoration: const InputDecoration(
-                            labelText: 'Konfirmasi kata sandi',
-                          ),
-                          obscureText: true,
-                          validator: (value) => AuthValidators.confirmPassword(
-                            value,
-                            _passwordController.text,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        if (auth.error != null)
-                          Text(
-                            auth.error!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const FinanceBrandHeader(
+                        title: 'Buat akun baru',
+                        subtitle: 'Mulai catat dompet dan anggaran harianmu.',
+                        backgroundColor: AppPalette.tealBlock,
+                        foregroundColor: Colors.white,
+                        showBackButton: true,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  TextFormField(
+                                    controller: _nameController,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Nama Lengkap',
+                                      prefixIcon: Icon(Icons.person_outline),
+                                    ),
+                                    validator: AuthValidators.name,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _emailController,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Email',
+                                      prefixIcon: Icon(Icons.mail_outline),
+                                    ),
+                                    keyboardType: TextInputType.emailAddress,
+                                    validator: AuthValidators.email,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _passwordController,
+                                    decoration: InputDecoration(
+                                      labelText: 'Kata sandi',
+                                      prefixIcon: Icon(Icons.lock_outline),
+                                      suffixIcon: IconButton(
+                                        tooltip: _hidePassword
+                                            ? 'Tampilkan kata sandi'
+                                            : 'Sembunyikan kata sandi',
+                                        onPressed: () => setState(
+                                          () => _hidePassword = !_hidePassword,
+                                        ),
+                                        icon: Icon(
+                                          _hidePassword
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                        ),
+                                      ),
+                                    ),
+                                    obscureText: _hidePassword,
+                                    validator: AuthValidators.password,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _confirmController,
+                                    decoration: InputDecoration(
+                                      labelText: 'Konfirmasi kata sandi',
+                                      prefixIcon: Icon(
+                                        Icons.verified_user_outlined,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        tooltip: _hideConfirmation
+                                            ? 'Tampilkan kata sandi'
+                                            : 'Sembunyikan kata sandi',
+                                        onPressed: () => setState(
+                                          () => _hideConfirmation =
+                                              !_hideConfirmation,
+                                        ),
+                                        icon: Icon(
+                                          _hideConfirmation
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                        ),
+                                      ),
+                                    ),
+                                    obscureText: _hideConfirmation,
+                                    validator: (value) =>
+                                        AuthValidators.confirmPassword(
+                                          value,
+                                          _passwordController.text,
+                                        ),
+                                  ),
+                                  if (auth.error != null) ...[
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      auth.error!,
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .error,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 18),
+                                  FilledButton(
+                                    onPressed: auth.loading
+                                        ? null
+                                        : () async {
+                                            if (!_formKey.currentState!
+                                                .validate()) {
+                                              return;
+                                            }
+                                            await auth.register(
+                                              name: _nameController.text.trim(),
+                                              email: _emailController.text
+                                                  .trim(),
+                                              password:
+                                                  _passwordController.text,
+                                            );
+                                          },
+                                    child: auth.loading
+                                        ? const SizedBox(
+                                            height: 20,
+                                            width: 20,
+                                            child: CircularProgressIndicator(),
+                                          )
+                                        : const Text('Daftar'),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: auth.loading
-                              ? null
-                              : () async {
-                                  if (!_formKey.currentState!.validate()) {
-                                    return;
-                                  }
-                                  await auth.register(
-                                    name: _nameController.text.trim(),
-                                    email: _emailController.text.trim(),
-                                    password: _passwordController.text,
-                                  );
-                                },
-                          child: auth.loading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(),
-                                )
-                              : const Text('Daftar'),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),

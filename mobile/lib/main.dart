@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -19,6 +21,8 @@ import 'features/notifications/data/notification_storage.dart';
 import 'features/notifications/data/notification_confirmation_queue.dart';
 import 'features/notifications/data/notification_listener_bridge.dart';
 import 'features/notifications/data/notification_listener_controller.dart';
+import 'features/notifications/presentation/notification_confirmation_screen.dart';
+import 'features/home/presentation/settings_screen.dart';
 import 'features/security/data/app_lock_controller.dart';
 import 'features/security/data/app_security_storage.dart';
 import 'features/security/data/balance_visibility_controller.dart';
@@ -54,24 +58,6 @@ Future<void> main() async {
     connectivity: ConnectivityPlusMonitor(Connectivity()),
   );
   authController.attachOfflineSyncService(offlineSyncService);
-  final notificationListenerController = NotificationListenerController(
-    storage: NotificationStorage(),
-    bridge: NotificationListenerBridge(),
-    queue: NotificationConfirmationQueue(),
-    offlineSync: offlineSyncService,
-  );
-  await notificationListenerController.initialize();
-  final navigatorKey = GlobalKey<NavigatorState>();
-  final appSecurityStorage = SecureAppSecurityStorage();
-  final appLockController = AppLockController(storage: appSecurityStorage);
-  final balanceVisibilityController = BalanceVisibilityController(
-    storage: appSecurityStorage,
-  );
-  await Future.wait([
-    appLockController.initialize(),
-    balanceVisibilityController.initialize(),
-  ]);
-  await notificationService.initialize(navigatorKey);
   final walletController = WalletController(
     repository: WalletRepository(
       apiClient: apiClient,
@@ -84,6 +70,38 @@ Future<void> main() async {
       sessionTokenProvider: () => authController.sessionToken,
     ),
   );
+  final navigatorKey = GlobalKey<NavigatorState>();
+  final notificationListenerController = NotificationListenerController(
+    storage: NotificationStorage(),
+    bridge: NotificationListenerBridge(),
+    queue: NotificationConfirmationQueue(),
+    offlineSync: offlineSyncService,
+    showConfirmation: notificationService.showA11Confirmation,
+    showAutomaticInfo: notificationService.showAutomaticRecordingInfo,
+    cancelConfirmation: notificationService.cancelA11Confirmation,
+  );
+  notificationService.attachA11Handlers(
+    onAction: notificationListenerController.handleLocalAction,
+    onEdit: (identity) {
+      _openA11Editor(navigatorKey, notificationListenerController, identity);
+    },
+    onOpenQueue: () {
+      navigatorKey.currentState?.push(
+        MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+      );
+    },
+  );
+  await notificationService.initialize(navigatorKey);
+  await notificationListenerController.initialize();
+  final appSecurityStorage = SecureAppSecurityStorage();
+  final appLockController = AppLockController(storage: appSecurityStorage);
+  final balanceVisibilityController = BalanceVisibilityController(
+    storage: appSecurityStorage,
+  );
+  await Future.wait([
+    appLockController.initialize(),
+    balanceVisibilityController.initialize(),
+  ]);
   final homeController = HomeController(
     repository: HomeRepository(
       apiClient: apiClient,
@@ -109,4 +127,30 @@ Future<void> main() async {
   );
   await notificationService.handleInitialMessage();
   await offlineSyncService.initialize();
+}
+
+void _openA11Editor(
+  GlobalKey<NavigatorState> navigatorKey,
+  NotificationListenerController listener,
+  String identity,
+) {
+  unawaited(
+    listener.pendingCandidate(identity).then((candidate) {
+      if (candidate == null) {
+        navigatorKey.currentState?.push(
+          MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+        );
+        return;
+      }
+      navigatorKey.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => NotificationConfirmationScreen(
+            candidate: candidate,
+            initialWalletId: candidate.walletId,
+            initialCategoryId: candidate.categoryId,
+          ),
+        ),
+      );
+    }),
+  );
 }

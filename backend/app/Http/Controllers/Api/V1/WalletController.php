@@ -10,8 +10,10 @@ use App\Http\Resources\WalletResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Transaction;
 use App\Models\Wallet;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -160,39 +162,59 @@ final class WalletController extends Controller
             ]);
         }
 
-        $transferGroupId = (string) Str::uuid();
-
-        DB::transaction(function () use (
+        $transferGroupId = $validated['client_uuid'] ?? (string) Str::uuid();
+        $existingResponse = $this->existingTransferResponse(
             $request,
-            $fromWallet,
-            $toWallet,
-            $validated,
             $transferGroupId,
-        ): void {
-            Transaction::query()->create([
-                'user_id' => $request->user()->id,
-                'wallet_id' => $fromWallet->id,
-                'category_id' => null,
-                'type' => 'transfer_keluar',
-                'amount' => $validated['amount'],
-                'transaction_date' => $validated['transaction_date'],
-                'note' => $validated['note'] ?? null,
-                'client_uuid' => null,
-                'transfer_group_id' => $transferGroupId,
-            ]);
+            $validated,
+        );
+        if ($existingResponse !== null) {
+            return $existingResponse;
+        }
 
-            Transaction::query()->create([
-                'user_id' => $request->user()->id,
-                'wallet_id' => $toWallet->id,
-                'category_id' => null,
-                'type' => 'transfer_masuk',
-                'amount' => $validated['amount'],
-                'transaction_date' => $validated['transaction_date'],
-                'note' => $validated['note'] ?? null,
-                'client_uuid' => null,
-                'transfer_group_id' => $transferGroupId,
-            ]);
-        });
+        try {
+            DB::transaction(function () use (
+                $request,
+                $fromWallet,
+                $toWallet,
+                $validated,
+                $transferGroupId,
+            ): void {
+                Transaction::query()->create([
+                    'user_id' => $request->user()->id,
+                    'wallet_id' => $fromWallet->id,
+                    'category_id' => null,
+                    'type' => 'transfer_keluar',
+                    'amount' => $validated['amount'],
+                    'transaction_date' => $validated['transaction_date'],
+                    'note' => $validated['note'] ?? null,
+                    'client_uuid' => null,
+                    'transfer_group_id' => $transferGroupId,
+                ]);
+
+                Transaction::query()->create([
+                    'user_id' => $request->user()->id,
+                    'wallet_id' => $toWallet->id,
+                    'category_id' => null,
+                    'type' => 'transfer_masuk',
+                    'amount' => $validated['amount'],
+                    'transaction_date' => $validated['transaction_date'],
+                    'note' => $validated['note'] ?? null,
+                    'client_uuid' => null,
+                    'transfer_group_id' => $transferGroupId,
+                ]);
+            });
+        } catch (QueryException $exception) {
+            $existingResponse = $this->existingTransferResponse(
+                $request,
+                $transferGroupId,
+                $validated,
+            );
+            if ($existingResponse !== null) {
+                return $existingResponse;
+            }
+            throw $exception;
+        }
 
         $fromWallet = $this->findOwnedWallet($request, $fromWallet->id);
         $toWallet = $this->findOwnedWallet($request, $toWallet->id);
@@ -202,6 +224,57 @@ final class WalletController extends Controller
             'from_wallet' => WalletResource::make($fromWallet)->resolve(),
             'to_wallet' => WalletResource::make($toWallet)->resolve(),
         ], 'Transfer berhasil.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function existingTransferResponse(
+        Request $request,
+        string $transferGroupId,
+        array $validated,
+    ): ?JsonResponse {
+        $existing = Transaction::query()
+            ->where('user_id', $request->user()->id)
+            ->where('transfer_group_id', $transferGroupId)
+            ->get()
+            ->keyBy('type');
+        if ($existing->isEmpty()) {
+            return null;
+        }
+        $outgoing = $existing->get('transfer_keluar');
+        $incoming = $existing->get('transfer_masuk');
+        $requestedDate = Carbon::parse($validated['transaction_date'])
+            ->format('Y-m-d H:i:s');
+        if (
+            $outgoing === null
+            || $incoming === null
+            || (int) $outgoing->wallet_id !== (int) $validated['from_wallet_id']
+            || (int) $incoming->wallet_id !== (int) $validated['to_wallet_id']
+            || (float) $outgoing->amount !== (float) $validated['amount']
+            || (float) $incoming->amount !== (float) $validated['amount']
+            || Carbon::parse(
+                $outgoing->getRawOriginal('transaction_date'),
+            )->format('Y-m-d H:i:s') !== $requestedDate
+            || Carbon::parse(
+                $incoming->getRawOriginal('transaction_date'),
+            )->format('Y-m-d H:i:s') !== $requestedDate
+            || $outgoing->note !== ($validated['note'] ?? null)
+            || $incoming->note !== ($validated['note'] ?? null)
+        ) {
+            throw ValidationException::withMessages([
+                'client_uuid' => ['Kunci idempotensi transfer sudah digunakan.'],
+            ]);
+        }
+
+        $fromWallet = $this->findOwnedWallet($request, $outgoing->wallet_id);
+        $toWallet = $this->findOwnedWallet($request, $incoming->wallet_id);
+
+        return ApiResponse::success([
+            'transfer_group_id' => $transferGroupId,
+            'from_wallet' => WalletResource::make($fromWallet)->resolve(),
+            'to_wallet' => WalletResource::make($toWallet)->resolve(),
+        ], 'Transfer sudah tercatat.');
     }
 
     private function findOwnedWallet(Request $request, int $id): Wallet

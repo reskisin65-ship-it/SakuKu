@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../data/wallet_controller.dart';
 import '../data/wallet_models.dart';
 import '../data/wallet_validators.dart';
@@ -50,80 +52,192 @@ class _WalletFormScreenState extends State<WalletFormScreen> {
   Widget build(BuildContext context) {
     final isEdit = widget.wallet != null;
     return Scaffold(
-      appBar: AppBar(title: Text(isEdit ? 'Ubah Dompet' : 'Tambah Dompet')),
+      appBar: FinanceAppBar(
+        title: isEdit ? 'Edit Dompet' : 'Tambah Dompet',
+        showBackButton: true,
+      ),
       body: Consumer<WalletController>(
         builder: (context, controller, _) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: _selectedCardColor,
+                      borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isEdit ? 'Saldo Saat Ini' : 'Saldo Awal',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: _selectedCardForeground),
+                        ),
+                        TextFormField(
+                          controller: _initialBalanceController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          style: Theme.of(context).textTheme.displaySmall
+                              ?.copyWith(
+                                fontSize: 32,
+                                height: 36 / 32,
+                                letterSpacing: -0.5,
+                                color: _selectedCardForeground,
+                              ),
+                          cursorColor: _selectedCardForeground,
+                          decoration: InputDecoration(
+                            prefixText: 'Rp ',
+                            prefixStyle: Theme.of(context)
+                                .textTheme
+                                .displaySmall
+                                ?.copyWith(
+                                  fontSize: 24,
+                                  color: _selectedCardForeground,
+                                ),
+                            filled: false,
+                            contentPadding: EdgeInsets.zero,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            errorBorder: InputBorder.none,
+                            focusedErrorBorder: InputBorder.none,
+                            errorStyle: TextStyle(
+                              color: _selectedCardForeground,
+                            ),
+                            helperText: isEdit
+                                ? 'Saldo awal terkunci setelah dompet memiliki transaksi.'
+                                : null,
+                            helperStyle: TextStyle(
+                              color: _selectedCardForeground.withValues(
+                                alpha: 0.85,
+                              ),
+                            ),
+                          ),
+                          validator: WalletValidators.nonNegativeAmount,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   TextFormField(
                     controller: _nameController,
                     decoration: InputDecoration(
-                      labelText: 'Nama dompet',
+                      labelText: 'Nama Dompet',
                       errorText: _fieldError(controller, 'name'),
                     ),
                     validator: WalletValidators.name,
                   ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    initialValue: _type,
-                    decoration: InputDecoration(
-                      labelText: 'Jenis',
-                      errorText: _fieldError(controller, 'type'),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Jenis Dompet',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final option in const [
+                        ('tunai', 'Tunai', Icons.payments_outlined),
+                        ('bank', 'Bank', Icons.account_balance_outlined),
+                        (
+                          'e_wallet',
+                          'E-Wallet',
+                          Icons.account_balance_wallet_outlined,
+                        ),
+                      ])
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: _WalletTypeButton(
+                              label: option.$2,
+                              icon: option.$3,
+                              selected: _type == option.$1,
+                              onPressed: () =>
+                                  setState(() => _type = option.$1),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (_fieldError(controller, 'type') case final error?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        error,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
                     ),
-                    items: const [
-                      DropdownMenuItem(value: 'tunai', child: Text('Tunai')),
-                      DropdownMenuItem(value: 'bank', child: Text('Bank')),
-                      DropdownMenuItem(
-                        value: 'e_wallet',
-                        child: Text('E-Wallet'),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Warna Kartu',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.xLarge),
+                      border: Border.all(color: AppPalette.border),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (final color in const [
+                          ('#237463', AppPalette.tealBlock),
+                          ('#F25C84', AppPalette.pinkBlock),
+                          ('#F5A623', AppPalette.orangeBlock),
+                          ('#9085E8', AppPalette.lavender),
+                          ('#1C1E24', AppPalette.darkInk),
+                        ])
+                          _WalletColorButton(
+                            color: color.$2,
+                            selected:
+                                _colorController.text == color.$1 ||
+                                (_colorController.text.isEmpty &&
+                                    color.$1 == '#237463'),
+                            onPressed: () => setState(
+                              () => _colorController.text = color.$1,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Pengaturan tampilan lanjutan'),
+                    children: [
+                      TextFormField(
+                        controller: _iconController,
+                        decoration: InputDecoration(
+                          labelText: 'Ikon (opsional)',
+                          errorText: _fieldError(controller, 'icon'),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _colorController,
+                        decoration: InputDecoration(
+                          labelText: 'Kode warna kustom',
+                          errorText: _fieldError(controller, 'color'),
+                        ),
                       ),
                     ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _type = value);
-                      }
-                    },
                   ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _initialBalanceController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: 'Saldo awal',
-                      helperText: isEdit
-                          ? 'Saldo awal terkunci setelah dompet memiliki transaksi.'
-                          : null,
-                      errorText: _fieldError(controller, 'initial_balance'),
-                    ),
-                    validator: WalletValidators.nonNegativeAmount,
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _iconController,
-                    decoration: InputDecoration(
-                      labelText: 'Ikon (opsional)',
-                      errorText: _fieldError(controller, 'icon'),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _colorController,
-                    decoration: InputDecoration(
-                      labelText: 'Warna (opsional)',
-                      errorText: _fieldError(controller, 'color'),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
                   if (controller.error != null)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
+                      padding: const EdgeInsets.only(bottom: 16, top: 8),
                       child: Text(
                         controller.error!,
                         style: TextStyle(
@@ -131,25 +245,45 @@ class _WalletFormScreenState extends State<WalletFormScreen> {
                         ),
                       ),
                     ),
-                  FilledButton(
-                    onPressed: controller.mutating
-                        ? null
-                        : () => _save(context),
-                    child: controller.mutating
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(isEdit ? 'Simpan Perubahan' : 'Tambah Dompet'),
-                  ),
                 ],
               ),
             ),
           );
         },
       ),
+      bottomNavigationBar: Consumer<WalletController>(
+        builder: (context, controller, _) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: controller.mutating ? null : () => _save(context),
+                icon: controller.mutating
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.check_rounded),
+                label: Text(isEdit ? 'Simpan Perubahan' : 'Simpan Dompet'),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
+
+  Color get _selectedCardColor {
+    final hex = _colorController.text.replaceFirst('#', '');
+    final parsed = hex.length == 6 ? int.tryParse(hex, radix: 16) : null;
+    return parsed == null ? AppPalette.tealBlock : Color(0xFF000000 | parsed);
+  }
+
+  Color get _selectedCardForeground =>
+      _selectedCardColor.computeLuminance() > 0.55
+      ? AppPalette.ink
+      : Colors.white;
 
   Future<void> _save(BuildContext context) async {
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -183,5 +317,98 @@ class _WalletFormScreenState extends State<WalletFormScreen> {
   String? _fieldError(WalletController controller, String field) {
     final messages = controller.fieldErrors[field];
     return messages == null || messages.isEmpty ? null : messages.first;
+  }
+}
+
+class _WalletTypeButton extends StatelessWidget {
+  const _WalletTypeButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+    final style = selected
+        ? FilledButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          )
+        : OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            foregroundColor: AppPalette.ink,
+            backgroundColor: Colors.white,
+          );
+    return selected
+        ? FilledButton(onPressed: onPressed, style: style, child: content)
+        : OutlinedButton(onPressed: onPressed, style: style, child: content);
+  }
+}
+
+class _WalletColorButton extends StatelessWidget {
+  const _WalletColorButton({
+    required this.color,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkResponse(
+      onTap: onPressed,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 48,
+        height: 48,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: selected
+              ? Border.all(color: AppPalette.darkInk, width: 2)
+              : null,
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: selected
+                ? Border.all(color: Colors.white, width: 1.5)
+                : null,
+          ),
+          child: selected
+              ? Icon(
+                  Icons.check_rounded,
+                  size: 21,
+                  color: color.computeLuminance() > 0.55
+                      ? AppPalette.ink
+                      : Colors.white,
+                )
+              : null,
+        ),
+      ),
+    );
   }
 }

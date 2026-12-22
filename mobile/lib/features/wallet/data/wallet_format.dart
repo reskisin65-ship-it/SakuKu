@@ -15,5 +15,6 @@ String formatRupiah(double value) {
       buffer.write('.');
     }
   }
-  return '${currencySymbols[activeCurrency] ?? activeCurrency} $buffer';
+  final symbol = currencySymbols[activeCurrency] ?? activeCurrency;
+  return activeCurrency == 'IDR' ? '$symbol$buffer' : '$symbol $buffer';
 }

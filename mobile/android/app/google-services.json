@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1015024532947-atsdj84va36eem8ff54kh744rl8o8279.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sakuku.sakuku",
+            "certificate_hash": "3bdcb209e96909d7439282f3f8e40f939f6d29f3"
+          }
+        },
+        {
           "client_id": "1015024532947-oi69ielhbhfv1frubttvm1oe1m0g0co5.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../../security/data/balance_visibility_controller.dart';
 import '../data/wallet_controller.dart';
 import '../data/wallet_format.dart';
@@ -30,109 +32,152 @@ class _WalletListScreenState extends State<WalletListScreen> {
     return Consumer<WalletController>(
       builder: (context, controller, _) {
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Dompet'),
-            actions: [
-              IconButton(
-                tooltip: 'Muat ulang',
-                onPressed: controller.loading
-                    ? null
-                    : () => controller.load(
-                        includeArchived: controller.includeArchived,
-                      ),
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-          body: RefreshIndicator(
-            onRefresh: () =>
-                controller.load(includeArchived: controller.includeArchived),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              children: [
-                _TotalBalanceCard(
-                  balance: controller.totalBalance,
-                  hidden: visibility.hidden,
-                  onToggle: visibility.toggle,
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Tampilkan dompet arsip'),
-                  value: controller.includeArchived,
-                  onChanged: controller.loading
-                      ? null
-                      : (value) => controller.load(includeArchived: value),
-                ),
-                if (controller.loading && controller.wallets.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 80),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (controller.error != null && controller.wallets.isEmpty)
-                  _ErrorState(
-                    message: controller.error!,
-                    onRetry: () => controller.load(
+          body: SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              onRefresh: () =>
+                  controller.load(includeArchived: controller.includeArchived),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                children: [
+                  WalletBalanceBanner(
+                    activeWalletCount: controller.wallets
+                        .where((wallet) => !wallet.isArchived)
+                        .length,
+                    balance: controller.totalBalance,
+                    hidden: visibility.hidden,
+                    onToggle: visibility.toggle,
+                    onRefresh: () => controller.load(
                       includeArchived: controller.includeArchived,
                     ),
-                  )
-                else if (controller.wallets.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 80),
-                    child: Center(
-                      child: Text(
-                        'Belum ada dompet. Tambahkan dompet pertama.',
-                      ),
-                    ),
-                  )
-                else
-                  ...controller.wallets.map(
-                    (wallet) => _WalletTile(
-                      wallet: wallet,
-                      hidden: visibility.hidden,
-                      onEdit: () => _openForm(context, wallet),
-                      onArchive: () => _archive(context, wallet),
-                      onUnarchive: () => _unarchive(context, wallet),
-                      onDelete: () => _delete(context, wallet),
-                    ),
+                    refreshEnabled: !controller.loading,
                   ),
-                if (controller.error != null && controller.wallets.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      controller.error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 20),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: controller.mutating
+                                ? null
+                                : () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const WalletTransferScreen(),
+                                    ),
+                                  ),
+                            icon: const Icon(Icons.swap_horiz_rounded),
+                            label: const Text('Transfer'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppPalette.darkInk,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: controller.mutating
+                                ? null
+                                : () => _openForm(context, null),
+                            icon: const Icon(Icons.add_circle_outline_rounded),
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('Tambah Dompet'),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: AppPalette.ink,
+                              side: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: FinanceSectionHeading(
+                      title: 'Daftar dompet',
+                      trailing: Text(
+                        '${controller.wallets.length} dompet',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
                   ),
-              ],
-            ),
-          ),
-          floatingActionButton: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FloatingActionButton.extended(
-                heroTag: 'transfer',
-                onPressed: controller.mutating
-                    ? null
-                    : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const WalletTransferScreen(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+                    child: Card(
+                      child: SwitchListTile(
+                        secondary: const FinanceIconBadge(
+                          icon: Icons.inventory_2_outlined,
+                          size: 40,
+                        ),
+                        title: const Text('Tampilkan dompet arsip'),
+                        value: controller.includeArchived,
+                        onChanged: controller.loading
+                            ? null
+                            : (value) =>
+                                  controller.load(includeArchived: value),
+                      ),
+                    ),
+                  ),
+                  if (controller.loading && controller.wallets.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 80),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (controller.error != null &&
+                      controller.wallets.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: _ErrorState(
+                        message: controller.error!,
+                        onRetry: () => controller.load(
+                          includeArchived: controller.includeArchived,
                         ),
                       ),
-                icon: const Icon(Icons.swap_horiz),
-                label: const Text('Transfer'),
+                    )
+                  else if (controller.wallets.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20),
+                      child: Card(
+                        child: FinanceEmptyState(
+                          icon: Icons.account_balance_wallet_outlined,
+                          title: 'Belum ada dompet.',
+                          description:
+                              'Tambahkan dompet pertamamu untuk mulai.',
+                        ),
+                      ),
+                    )
+                  else
+                    ...controller.wallets.asMap().entries.map(
+                      (entry) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: _WalletTile(
+                          visualIndex: entry.key,
+                          wallet: entry.value,
+                          hidden: visibility.hidden,
+                          onEdit: () => _openForm(context, entry.value),
+                          onArchive: () => _archive(context, entry.value),
+                          onUnarchive: () => _unarchive(context, entry.value),
+                          onDelete: () => _delete(context, entry.value),
+                        ),
+                      ),
+                    ),
+                  if (controller.error != null && controller.wallets.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        controller.error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 12),
-              FloatingActionButton(
-                heroTag: 'add-wallet',
-                onPressed: controller.mutating
-                    ? null
-                    : () => _openForm(context, null),
-                child: const Icon(Icons.add),
-              ),
-            ],
+            ),
           ),
         );
       },
@@ -205,51 +250,9 @@ class _WalletListScreenState extends State<WalletListScreen> {
   }
 }
 
-class _TotalBalanceCard extends StatelessWidget {
-  const _TotalBalanceCard({
-    required this.balance,
-    required this.hidden,
-    required this.onToggle,
-  });
-
-  final double balance;
-  final bool hidden;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Total saldo aktif'),
-                  const SizedBox(height: 8),
-                  Text(
-                    hidden ? hiddenBalance : formatRupiah(balance),
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
-              onPressed: onToggle,
-              icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _WalletTile extends StatelessWidget {
   const _WalletTile({
+    required this.visualIndex,
     required this.wallet,
     required this.hidden,
     required this.onEdit,
@@ -258,6 +261,7 @@ class _WalletTile extends StatelessWidget {
     required this.onDelete,
   });
 
+  final int visualIndex;
   final WalletModel wallet;
   final bool hidden;
   final VoidCallback onEdit;
@@ -267,22 +271,65 @@ class _WalletTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final walletIcon = financeWalletIcon(wallet.name, wallet.type);
+    final (icon, background, foreground) = switch (visualIndex % 4) {
+      0 => (walletIcon, AppPalette.orangeBlock, AppPalette.ink),
+      1 => (walletIcon, AppPalette.tealBlock, Colors.white),
+      2 => (walletIcon, AppPalette.lavender, AppPalette.ink),
+      _ => (walletIcon, AppPalette.pinkBlock, AppPalette.ink),
+    };
     return Card(
-      child: ListTile(
-        leading: Icon(switch (wallet.type) {
-          'bank' => Icons.account_balance,
-          'e_wallet' => Icons.phone_android,
-          _ => Icons.payments,
-        }),
-        title: Text(wallet.name),
-        subtitle: Text(
-          '${wallet.type} · ${wallet.isArchived ? 'Arsip' : 'Aktif'}',
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+      color: background,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+        child: Row(
           children: [
-            Text(hidden ? hiddenBalance : formatRupiah(wallet.balance)),
+            FinanceIconBadge(
+              icon: icon,
+              backgroundColor: Colors.white,
+              foregroundColor: AppPalette.ink,
+              size: 48,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    wallet.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(color: foreground),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${switch (wallet.type) {
+                      'e_wallet' => 'E-Wallet',
+                      'bank' => 'Bank',
+                      _ => 'Tunai',
+                    }} · ${wallet.isArchived ? 'Arsip' : 'Aktif'}',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: foreground.withValues(alpha: 0.84)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  hidden ? hiddenBalance : formatRupiah(wallet.balance),
+                  style: Theme.of(context).textTheme.labelLarge
+                      ?.copyWith(color: foreground),
+                ),
+              ),
+            ),
             PopupMenuButton<String>(
+              iconColor: foreground,
               onSelected: (value) {
                 switch (value) {
                   case 'edit':
@@ -325,14 +372,14 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 80),
-      child: Column(
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
-        ],
+    return Card(
+      child: FinanceEmptyState(
+        icon: Icons.cloud_off_outlined,
+        title: message,
+        action: FilledButton(
+          onPressed: onRetry,
+          child: const Text('Coba lagi'),
+        ),
       ),
     );
   }

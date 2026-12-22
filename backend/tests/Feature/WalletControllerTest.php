@@ -353,6 +353,42 @@ class WalletControllerTest extends TestCase
             ->assertJsonPath('data.total_balance', 10);
     }
 
+    public function test_transfer_request_is_idempotent_for_a_client_uuid(): void
+    {
+        $user = User::factory()->create();
+        $from = Wallet::factory()->create(['user_id' => $user->id]);
+        $to = Wallet::factory()->create(['user_id' => $user->id]);
+        $token = $this->createToken($user);
+        $payload = [
+            'client_uuid' => 'd71a9db5-5e14-4984-91cb-96bdf87d9d7e',
+            'from_wallet_id' => $from->id,
+            'to_wallet_id' => $to->id,
+            'amount' => 30,
+            'transaction_date' => '2026-12-22T10:00:00+07:00',
+            'note' => 'Transfer simulasi fiktif',
+        ];
+
+        $first = $this->withToken($token)
+            ->postJson('/api/v1/wallets/transfer', $payload)
+            ->assertOk();
+        $second = $this->withToken($token)
+            ->postJson('/api/v1/wallets/transfer', $payload)
+            ->assertOk();
+        $this->withToken($token)
+            ->postJson('/api/v1/wallets/transfer', [
+                ...$payload,
+                'amount' => 31,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['client_uuid']);
+
+        $this->assertSame(
+            $first->json('data.transfer_group_id'),
+            $second->json('data.transfer_group_id'),
+        );
+        $this->assertDatabaseCount('transactions', 2);
+    }
+
     public function test_transfer_rejects_invalid_or_archived_wallets(): void
     {
         $user = User::factory()->create();

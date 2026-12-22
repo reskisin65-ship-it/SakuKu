@@ -55,4 +55,36 @@ void main() {
     expect(restored.transactionType, 'pengeluaran');
     expect(restored.transactionDate, candidate.transactionDate);
   });
+
+  test('claims pending actions once and records ignored identity', () async {
+    final candidate = BankNotificationCandidate(
+      sourceId: 'org.fictional.bank',
+      sourceLabel: 'Bank Fiktif',
+      postTime: DateTime(2026, 12, 22, 10).millisecondsSinceEpoch,
+      transactionDate: DateTime(2026, 12, 22, 10),
+      amount: 20000,
+      merchant: null,
+      suggestedCategoryName: 'Lainnya',
+      transactionType: 'pengeluaran',
+      walletId: 1,
+    );
+    await queue.enqueuePending(candidate);
+
+    expect(await queue.markProcessing(candidate.identity), isTrue);
+    expect(await queue.markProcessing(candidate.identity), isFalse);
+    await queue.resetProcessing(candidate.identity);
+    expect(await queue.markIgnored(candidate), isTrue);
+    expect(await queue.markIgnored(candidate), isFalse);
+    expect(
+      (await queue.getByIdentity(candidate.identity))?.transactionType,
+      'pengeluaran',
+    );
+    expect(
+      (await database.query(
+        'notification_confirmation_queue',
+        columns: ['status'],
+      )).single['status'],
+      'ignored',
+    );
+  });
 }

@@ -4,15 +4,20 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../../../core/network/api_client.dart';
 import '../../budget/data/budget_controller.dart';
 import '../../budget/data/budget_models.dart';
 import '../../transactions/data/offline_sync_service.dart';
 import '../../wallet/data/wallet_controller.dart';
+import '../../wallet/data/wallet_format.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../data/bank_notification_models.dart';
+import '../data/notification_copy.dart';
 import '../data/notification_listener_bridge.dart';
 import '../data/notification_listener_controller.dart';
+import '../data/notification_service.dart';
 import 'notification_confirmation_screen.dart';
 
 class NotificationListenerSettings extends StatefulWidget {
@@ -26,25 +31,57 @@ class NotificationListenerSettings extends StatefulWidget {
 class _NotificationListenerSettingsState
     extends State<NotificationListenerSettings>
     with WidgetsBindingObserver {
+  bool _sourceUpdateInProgress = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<WalletController>().load();
-      context.read<BudgetController>().loadCategories();
-      context.read<BudgetController>().loadIncomeCategories();
-      final listener = context.read<NotificationListenerController>();
-      listener.refreshPermission();
-      unawaited(
-        listener.loadInstalledApps(
-          packageNames: {
-            for (final source in notificationSourcePresets) ...source.packages,
-            ...listener.customSourcePackages,
-          }.toList(),
-        ),
-      );
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadSettings());
+  }
+
+  Future<void> _loadSettings() async {
+    final wallets = context.read<WalletController>();
+    final budgets = context.read<BudgetController>();
+    final listener = context.read<NotificationListenerController>();
+    final notifications = context.read<NotificationService>();
+    await Future.wait([
+      wallets.load(),
+      budgets.loadCategories(),
+      budgets.loadIncomeCategories(),
+      listener.refreshPermission(),
+      notifications.refreshA11NotificationPermission(),
+      listener.refreshPending(),
+    ]);
+    if (!mounted) {
+      return;
+    }
+    await listener.cacheCategoryIds(
+      expenseCategoryId: _defaultCategoryId(budgets.categories),
+      incomeCategoryId: _defaultCategoryId(budgets.incomeCategories),
+    );
+    unawaited(
+      listener.loadInstalledApps(
+        packageNames: {
+          for (final source in notificationSourcePresets) ...source.packages,
+          ...listener.customSourcePackages,
+        }.toList(),
+      ),
+    );
+  }
+
+  int? _defaultCategoryId(List<CategoryModel> categories) {
+    for (final category in categories) {
+      if (category.name.toLowerCase() == 'lainnya') {
+        return category.id;
+      }
+    }
+    for (final category in categories) {
+      if (category.isDefault) {
+        return category.id;
+      }
+    }
+    return categories.isEmpty ? null : categories.first.id;
   }
 
   @override
@@ -52,6 +89,12 @@ class _NotificationListenerSettingsState
     if (state == AppLifecycleState.resumed) {
       unawaited(
         context.read<NotificationListenerController>().refreshPermission(),
+      );
+      unawaited(
+        context.read<NotificationListenerController>().refreshPending(),
+      );
+      unawaited(
+        context.read<NotificationService>().refreshA11NotificationPermission(),
       );
     }
   }
@@ -64,24 +107,64 @@ class _NotificationListenerSettingsState
 
   @override
   Widget build(BuildContext context) {
-    return Consumer3<
+    return Consumer4<
       NotificationListenerController,
       WalletController,
-      BudgetController
+      BudgetController,
+      NotificationService
     >(
-      builder: (context, listener, wallets, budgets, _) {
+      builder: (context, listener, wallets, budgets, notifications, _) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(
-              leading: const Icon(Icons.notification_important_outlined),
-              title: const Text('Akses Notifikasi'),
-              subtitle: Text(
-                listener.permissionGranted ? 'Izin aktif' : 'Izin belum aktif',
+            Card(
+              child: ListTile(
+                leading: const FinanceIconBadge(
+                  icon: Icons.notifications_active_outlined,
+                  backgroundColor: AppPalette.lavender,
+                ),
+                title: const Text('Akses Notifikasi'),
+                subtitle: Text(
+                  listener.permissionGranted
+                      ? 'Izin aktif'
+                      : 'Izin belum aktif',
+                ),
+                trailing: FilledButton.tonal(
+                  onPressed: listener.openSettings,
+                  child: const Text('Pengaturan'),
+                ),
               ),
-              trailing: FilledButton(
-                onPressed: listener.openSettings,
-                child: const Text('Buka pengaturan'),
+            ),
+            Card(
+              child: ListTile(
+                leading: FinanceIconBadge(
+                  icon: notifications.a11NotificationPermissionGranted
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_off_outlined,
+                  backgroundColor:
+                      notifications.a11NotificationPermissionGranted
+                      ? AppPalette.mint
+                      : AppPalette.peach,
+                  foregroundColor:
+                      notifications.a11NotificationPermissionGranted
+                      ? AppPalette.mintInk
+                      : AppPalette.peachInk,
+                ),
+                title: const Text(NotificationCopy.permissionTitle),
+                subtitle: Text(
+                  notifications.a11NotificationPermissionGranted
+                      ? 'Ya, Edit, dan Tidak tersedia.'
+                      : 'Izin mati; antrean di dalam aplikasi tetap tersedia.',
+                ),
+                trailing: TextButton(
+                  onPressed: () =>
+                      _requestA11NotificationPermission(context, notifications),
+                  child: Text(
+                    notifications.a11NotificationPermissionGranted
+                        ? 'Aktif'
+                        : 'Izinkan',
+                  ),
+                ),
               ),
             ),
             if (listener.error != null)
@@ -89,31 +172,60 @@ class _NotificationListenerSettingsState
                 listener.error!,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Nyalakan aplikasi keuanganmu. Pembayaran dan dana masuk '
+                'dicatat ke dompet dengan nama yang sama.',
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(NotificationCopy.notificationsSetting),
+              subtitle: const Text(
+                'Tampilkan konfirmasi dan informasi pencatatan.',
+              ),
+              value: listener.recordingNotificationsEnabled,
+              onChanged: listener.setRecordingNotificationsEnabled,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(NotificationCopy.autoRecordSetting),
+              subtitle: const Text(
+                'Transaksi dan transfer yang terdeteksi langsung dicatat.',
+              ),
+              value: listener.autoRecordEnabled,
+              onChanged: listener.setAutoRecordEnabled,
+            ),
             const SizedBox(height: 8),
-            Text('Bank', style: Theme.of(context).textTheme.titleMedium),
+            const FinanceSectionHeading(title: 'Bank'),
+            const SizedBox(height: 6),
             for (final source in notificationSourcePresets.where(
               (source) => source.kind == NotificationSourceKind.bank,
             ))
-              _SourceTile(
+              NotificationSourcePresetTile(
                 source: source,
                 installedApps: listener.installedApps,
-                wallets: wallets.wallets,
-                selectedWalletId: listener.sourceWalletId(source.id),
-                onChanged: (walletId) =>
-                    listener.setSourceWallet(source.id, walletId),
+                enabled: listener.presetEnabled(source.id),
+                error: listener.presetError(source.id),
+                busy: wallets.mutating || _sourceUpdateInProgress,
+                onChanged: (enabled) =>
+                    _togglePreset(source, listener, wallets, enabled),
               ),
             const SizedBox(height: 8),
-            Text('E-wallet', style: Theme.of(context).textTheme.titleMedium),
+            const FinanceSectionHeading(title: 'E-wallet'),
+            const SizedBox(height: 6),
             for (final source in notificationSourcePresets.where(
               (source) => source.kind == NotificationSourceKind.eWallet,
             ))
-              _SourceTile(
+              NotificationSourcePresetTile(
                 source: source,
                 installedApps: listener.installedApps,
-                wallets: wallets.wallets,
-                selectedWalletId: listener.sourceWalletId(source.id),
-                onChanged: (walletId) =>
-                    listener.setSourceWallet(source.id, walletId),
+                enabled: listener.presetEnabled(source.id),
+                error: listener.presetError(source.id),
+                busy: wallets.mutating || _sourceUpdateInProgress,
+                onChanged: (enabled) =>
+                    _togglePreset(source, listener, wallets, enabled),
               ),
             const SizedBox(height: 8),
             ListTile(
@@ -178,6 +290,41 @@ class _NotificationListenerSettingsState
     );
   }
 
+  Future<void> _requestA11NotificationPermission(
+    BuildContext context,
+    NotificationService notifications,
+  ) async {
+    if (notifications.a11NotificationPermissionGranted) {
+      return;
+    }
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(NotificationCopy.permissionPromptTitle),
+        content: const Text(NotificationCopy.permissionPromptDescription),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Nanti'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Lanjutkan'),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !context.mounted) {
+      return;
+    }
+    final granted = await notifications.requestA11NotificationPermission();
+    if (granted && context.mounted) {
+      await context
+          .read<NotificationListenerController>()
+          .deliverReadyNotifications();
+    }
+  }
+
   List<CategoryModel> _categoriesForType(
     BudgetController budgets,
     String transactionType,
@@ -185,6 +332,46 @@ class _NotificationListenerSettingsState
     return transactionType == 'pendapatan'
         ? budgets.incomeCategories
         : budgets.categories;
+  }
+
+  Future<void> _togglePreset(
+    NotificationSource source,
+    NotificationListenerController listener,
+    WalletController wallets,
+    bool enabled,
+  ) async {
+    if (_sourceUpdateInProgress) {
+      return;
+    }
+    setState(() => _sourceUpdateInProgress = true);
+    try {
+      if (!enabled) {
+        await listener.setSourceWallet(source.id, null);
+        return;
+      }
+      final wallet = await wallets.ensureNamedWallet(
+        name: source.label,
+        type: _walletTypeFor(source.kind),
+      );
+      if (wallet == null) {
+        listener.reportPresetError(
+          source.id,
+          wallets.error ?? 'Dompet ${source.label} gagal disiapkan.',
+        );
+        return;
+      }
+      final activated = await listener.setSourceWallet(source.id, wallet.id);
+      if (!activated) {
+        listener.reportPresetError(
+          source.id,
+          listener.error ?? 'Aplikasi ${source.label} gagal diaktifkan.',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _sourceUpdateInProgress = false);
+      }
+    }
   }
 
   Future<void> _addCustomSource(
@@ -220,32 +407,61 @@ class _NotificationListenerSettingsState
     if (app == null || !context.mounted) {
       return;
     }
-    if (wallets.isEmpty) {
-      _showMessage(context, 'Buat dompet terlebih dahulu.');
-      return;
-    }
-
     final configuration = await _pickCustomSourceConfiguration(
       context,
       wallets,
     );
-    if (configuration != null && mounted) {
-      await listener.setCustomSource(
+    if (configuration != null && mounted && context.mounted) {
+      final walletController = context.read<WalletController>();
+      WalletModel? wallet;
+      if (configuration.useExisting) {
+        for (final item in wallets) {
+          if (item.id == configuration.walletId) {
+            wallet = item;
+            break;
+          }
+        }
+      } else {
+        wallet = await walletController.ensureNamedWallet(
+          name: app.label,
+          type: _walletTypeFor(configuration.kind),
+        );
+      }
+      if (!mounted || !context.mounted) {
+        return;
+      }
+      if (wallet == null) {
+        _showMessage(
+          context,
+          walletController.error ?? 'Dompet ${app.label} gagal disiapkan.',
+        );
+        return;
+      }
+      final enabled = await listener.setCustomSource(
         app.packageName,
-        configuration.walletId,
+        wallet.id,
         configuration.kind,
       );
+      if (!enabled && mounted && context.mounted) {
+        _showMessage(
+          context,
+          listener.error ?? 'Aplikasi ${app.label} gagal diaktifkan.',
+        );
+      }
     }
   }
 
-  Future<({int walletId, NotificationSourceKind kind})?>
+  Future<({int? walletId, NotificationSourceKind kind, bool useExisting})?>
   _pickCustomSourceConfiguration(
     BuildContext context,
     List<WalletModel> wallets,
   ) {
     int? selectedWalletId;
     var selectedKind = NotificationSourceKind.custom;
-    return showDialog<({int walletId, NotificationSourceKind kind})>(
+    var useExistingWallet = false;
+    return showDialog<
+      ({int? walletId, NotificationSourceKind kind, bool useExisting})
+    >(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
@@ -271,19 +487,34 @@ class _NotificationListenerSettingsState
                 },
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<int>(
-                initialValue: selectedWalletId,
-                decoration: const InputDecoration(labelText: 'Dompet tujuan'),
-                items: wallets
-                    .map(
-                      (wallet) => DropdownMenuItem(
-                        value: wallet.id,
-                        child: Text(wallet.name),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) => setState(() => selectedWalletId = value),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Hubungkan ke dompet yang sudah ada'),
+                value: useExistingWallet,
+                onChanged: wallets.isEmpty
+                    ? null
+                    : (value) => setState(() {
+                        useExistingWallet = value;
+                        selectedWalletId = value ? wallets.first.id : null;
+                      }),
               ),
+              if (useExistingWallet)
+                DropdownButtonFormField<int>(
+                  initialValue: selectedWalletId,
+                  decoration: const InputDecoration(
+                    labelText: 'Dompet aplikasi',
+                  ),
+                  items: wallets
+                      .map(
+                        (wallet) => DropdownMenuItem(
+                          value: wallet.id,
+                          child: Text(wallet.name),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) =>
+                      setState(() => selectedWalletId = value),
+                ),
             ],
           ),
           actions: [
@@ -292,11 +523,12 @@ class _NotificationListenerSettingsState
               child: const Text('Batal'),
             ),
             FilledButton(
-              onPressed: selectedWalletId == null
+              onPressed: useExistingWallet && selectedWalletId == null
                   ? null
                   : () => Navigator.pop(context, (
-                      walletId: selectedWalletId!,
+                      walletId: selectedWalletId,
                       kind: selectedKind,
+                      useExisting: useExistingWallet,
                     )),
               child: const Text('Pilih'),
             ),
@@ -313,12 +545,17 @@ class _NotificationListenerSettingsState
     BankNotificationCandidate candidate,
   ) async {
     final walletId = candidate.walletId;
-    final categoryId = _suggestedCategoryId(
-      categories,
-      candidate.suggestedCategoryName,
-    );
-    if (walletId == null || categoryId == null) {
-      _showMessage(context, 'Pilih dompet dan kategori terlebih dahulu.');
+    final categoryId =
+        candidate.categoryId ??
+        _suggestedCategoryId(categories, candidate.suggestedCategoryName);
+    final categoryRequired =
+        !candidate.isTransfer || candidate.adminFeeAmount > 0;
+    if (walletId == null) {
+      _showMessage(context, 'Dompet aplikasi tidak tersedia.');
+      return;
+    }
+    if (categoryRequired && categoryId == null) {
+      _showMessage(context, 'Kategori transaksi belum tersedia.');
       return;
     }
     OfflineSubmissionResult result;
@@ -326,7 +563,7 @@ class _NotificationListenerSettingsState
       result = await listener.confirm(
         candidate,
         walletId: walletId,
-        categoryId: categoryId,
+        categoryId: categoryRequired ? categoryId : null,
       );
     } on ApiException {
       if (!context.mounted) {
@@ -389,22 +626,33 @@ class _NotificationListenerSettingsState
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
+
+  String _walletTypeFor(NotificationSourceKind kind) {
+    return switch (kind) {
+      NotificationSourceKind.bank => 'bank',
+      NotificationSourceKind.eWallet => 'e_wallet',
+      NotificationSourceKind.custom => 'tunai',
+    };
+  }
 }
 
-class _SourceTile extends StatelessWidget {
-  const _SourceTile({
+class NotificationSourcePresetTile extends StatelessWidget {
+  const NotificationSourcePresetTile({
+    super.key,
     required this.source,
     required this.installedApps,
-    required this.wallets,
-    required this.selectedWalletId,
+    required this.enabled,
+    required this.error,
+    required this.busy,
     required this.onChanged,
   });
 
   final NotificationSource source;
   final List<InstalledNotificationApp> installedApps;
-  final List<WalletModel> wallets;
-  final int? selectedWalletId;
-  final ValueChanged<int?> onChanged;
+  final bool enabled;
+  final String? error;
+  final bool busy;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -421,45 +669,43 @@ class _SourceTile extends StatelessWidget {
       }
     }
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                _AppIcon(
-                  bytes: installedApp?.iconBytes,
-                  fallback: source.kind == NotificationSourceKind.bank
-                      ? Icons.account_balance_outlined
-                      : Icons.account_balance_wallet_outlined,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  source.label,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ],
+      child: Column(
+        children: [
+          SwitchListTile(
+            secondary: _AppIcon(
+              bytes: installedApp?.iconBytes,
+              fallback: source.kind == NotificationSourceKind.bank
+                  ? Icons.account_balance_outlined
+                  : Icons.account_balance_wallet_outlined,
             ),
-            DropdownButtonFormField<int?>(
-              initialValue: selectedWalletId,
-              decoration: const InputDecoration(labelText: 'Dompet tujuan'),
-              items: [
-                const DropdownMenuItem<int?>(
-                  value: null,
-                  child: Text('Belum dipilih'),
-                ),
-                ...wallets.map(
-                  (wallet) => DropdownMenuItem<int?>(
-                    value: wallet.id,
-                    child: Text(wallet.name),
+            title: Text(source.label),
+            subtitle: Text(
+              enabled ? 'Dompet ${source.label} aktif' : 'Belum dinyalakan',
+            ),
+            value: enabled,
+            onChanged: busy ? null : onChanged,
+          ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
                   ),
-                ),
-              ],
-              onChanged: onChanged,
+                  TextButton(
+                    onPressed: busy ? null : () => onChanged(true),
+                    child: const Text('Coba lagi'),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -534,7 +780,7 @@ class _CustomSourceTile extends StatelessWidget {
             ),
             DropdownButtonFormField<int>(
               initialValue: selectedWalletId,
-              decoration: const InputDecoration(labelText: 'Dompet tujuan'),
+              decoration: const InputDecoration(labelText: 'Dompet aplikasi'),
               items: wallets
                   .map(
                     (wallet) => DropdownMenuItem(
@@ -667,39 +913,132 @@ class _PendingCandidateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final displayedAmount = candidate.isTransfer
+        ? candidate.transferAmount ?? candidate.amount
+        : candidate.amount;
+    final icon = candidate.isTransfer
+        ? Icons.swap_horiz_rounded
+        : financeCategoryIcon(candidate.suggestedCategoryName);
+    final badgeColor = candidate.transactionType == 'pendapatan'
+        ? AppPalette.mint
+        : candidate.isTransfer
+        ? AppPalette.lavender
+        : AppPalette.peach;
+    final badgeInk = candidate.transactionType == 'pendapatan'
+        ? AppPalette.mintInk
+        : candidate.isTransfer
+        ? AppPalette.primaryDark
+        : AppPalette.peachInk;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${candidate.sourceName} · Rp ${candidate.amount.toStringAsFixed(0)}',
-              style: Theme.of(context).textTheme.titleMedium,
+            Center(
+              child: Chip(
+                label: const Text('Mutasi Terdeteksi Otomatis'),
+                backgroundColor: AppPalette.orangeBlock,
+                labelStyle: const TextStyle(
+                  color: AppPalette.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
             ),
-            Text(
-              candidate.transactionType == 'pendapatan'
-                  ? 'Jenis: Pemasukan'
-                  : 'Jenis: Pengeluaran',
+            Row(
+              children: [
+                FinanceIconBadge(
+                  icon: icon,
+                  backgroundColor: badgeColor,
+                  foregroundColor: badgeInk,
+                  size: 48,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        candidate.sourceName,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        candidate.isTransfer
+                            ? 'Transfer ${formatRupiah(displayedAmount)}'
+                            : formatRupiah(displayedAmount),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: AppPalette.ink),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 10),
+            Text(
+              candidate.isTransfer
+                  ? 'Dari ${candidate.sourceName} ke '
+                        '${candidate.transferToWalletName ?? 'dompet pasangan'}'
+                  : 'Dari ${candidate.sourceName} · '
+                        '${candidate.transactionType == 'pendapatan' ? 'Pemasukan' : 'Pengeluaran'}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            if (candidate.adminFeeAmount > 0)
+              Text('Biaya admin: ${formatRupiah(candidate.adminFeeAmount)}'),
+            if (candidate.holdUntilMilliseconds != null &&
+                candidate.holdUntilMilliseconds! >
+                    DateTime.now().millisecondsSinceEpoch)
+              const Text('Menunggu kemungkinan pasangan transfer.'),
             if (candidate.merchant != null)
               Text('Merchant / tujuan: ${candidate.merchant}'),
-            Text('Kategori usulan: ${candidate.suggestedCategoryName}'),
-            Text(
-              categoryId == null
-                  ? 'Kategori usulan belum tersedia.'
-                  : 'Kategori usulan tersedia.',
+            if (!candidate.isTransfer || candidate.adminFeeAmount > 0) ...[
+              Text('Kategori usulan: ${candidate.suggestedCategoryName}'),
+              Text(
+                categoryId == null
+                    ? 'Kategori usulan belum tersedia.'
+                    : 'Kategori usulan tersedia.',
+              ),
+            ],
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed:
+                    categoryId == null &&
+                        (!candidate.isTransfer || candidate.adminFeeAmount > 0)
+                    ? null
+                    : onYes,
+                icon: const Icon(Icons.check_circle_outline),
+                label: const Text('Ya'),
+              ),
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
+            Row(
               children: [
-                FilledButton(onPressed: onYes, child: const Text('Ya')),
-                OutlinedButton(
-                  onPressed: onEdit,
-                  child: const Text('Edit dulu'),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppPalette.orangeBlock,
+                      foregroundColor: AppPalette.ink,
+                    ),
+                  ),
                 ),
-                TextButton(onPressed: onNo, child: const Text('Tidak')),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onNo,
+                    icon: const Icon(Icons.close),
+                    label: const Text('Tidak'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppPalette.lavenderSoft,
+                      foregroundColor: AppPalette.ink,
+                    ),
+                  ),
+                ),
               ],
             ),
           ],

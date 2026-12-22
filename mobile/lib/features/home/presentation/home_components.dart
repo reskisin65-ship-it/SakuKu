@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../../budget/data/budget_status.dart';
 import '../../wallet/data/wallet_format.dart';
 import '../data/home_models.dart';
@@ -12,48 +14,110 @@ class BalanceCard extends StatelessWidget {
     required this.balance,
     required this.hidden,
     required this.onToggle,
+    required this.walletCount,
   });
 
   final double balance;
   final bool hidden;
   final VoidCallback onToggle;
+  final int walletCount;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Total saldo aktif'),
-                  const SizedBox(height: 8),
-                  Text(
-                    hidden ? 'Rp ••••••' : formatRupiah(balance),
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                ],
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppPalette.pinkBlock,
+        borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.pinkBlock.withValues(alpha: 0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const FinanceIconBadge(
+                icon: Icons.account_balance_wallet_rounded,
+                backgroundColor: AppPalette.darkInk,
+                foregroundColor: Colors.white,
+                size: 36,
+                iconSize: 20,
               ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Total Saldo Aktif',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: AppPalette.ink),
+                ),
+              ),
+              IconButton(
+                tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
+                onPressed: onToggle,
+                color: AppPalette.ink,
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  minimumSize: const Size(40, 40),
+                  padding: EdgeInsets.zero,
+                ),
+                icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            hidden ? hiddenBalance : formatRupiah(balance),
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(
+              fontSize: 32,
+              height: 36 / 32,
+              letterSpacing: -0.5,
+              color: AppPalette.ink,
             ),
-            IconButton(
-              tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
-              onPressed: onToggle,
-              icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '$walletCount Dompet Terhubung',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppPalette.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
 class ExpenseCategoryChart extends StatelessWidget {
-  const ExpenseCategoryChart({super.key, required this.categories});
+  const ExpenseCategoryChart({
+    super.key,
+    required this.categories,
+    this.hidden = false,
+  });
 
   final List<HomeExpenseCategory> categories;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -61,18 +125,12 @@ class ExpenseCategoryChart extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Pengeluaran per kategori',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
+          const FinanceSectionHeading(title: 'Pengeluaran per kategori'),
+          const SizedBox(height: 10),
           const Card(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                'Belum ada pengeluaran pada periode ini.',
-                textAlign: TextAlign.center,
-              ),
+            child: FinanceEmptyState(
+              icon: Icons.pie_chart_outline_rounded,
+              title: 'Belum ada pengeluaran pada periode ini.',
             ),
           ),
         ],
@@ -94,11 +152,8 @@ class ExpenseCategoryChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Pengeluaran per kategori',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 8),
+        const FinanceSectionHeading(title: 'Pengeluaran per kategori'),
+        const SizedBox(height: 10),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -117,7 +172,7 @@ class ExpenseCategoryChart extends StatelessWidget {
                         children: [
                           const Text('Total'),
                           Text(
-                            formatRupiah(total),
+                            hidden ? hiddenBalance : formatRupiah(total),
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ],
@@ -132,11 +187,19 @@ class ExpenseCategoryChart extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Row(
                       children: [
-                        Container(width: 12, height: 12, color: colors[index]),
+                        FinanceIconBadge(
+                          icon: financeCategoryIcon(category.categoryName),
+                          backgroundColor: colors[index].withValues(
+                            alpha: 0.15,
+                          ),
+                          foregroundColor: colors[index],
+                          size: 34,
+                          iconSize: 18,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(child: Text(category.categoryName)),
                         Text(
-                          '${formatRupiah(category.total)} '
+                          '${hidden ? hiddenBalance : formatRupiah(category.total)} '
                           '(${category.percentage.toStringAsFixed(0)}%)',
                         ),
                       ],
@@ -181,18 +244,12 @@ class BudgetProgressList extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Progres anggaran',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
+          const FinanceSectionHeading(title: 'Progres anggaran'),
+          const SizedBox(height: 10),
           const Card(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                'Belum ada anggaran pada periode ini.',
-                textAlign: TextAlign.center,
-              ),
+            child: FinanceEmptyState(
+              icon: Icons.savings_outlined,
+              title: 'Belum ada anggaran pada periode ini.',
             ),
           ),
         ],
@@ -202,8 +259,8 @@ class BudgetProgressList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Progres anggaran', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
+        const FinanceSectionHeading(title: 'Progres anggaran'),
+        const SizedBox(height: 10),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -221,15 +278,28 @@ class BudgetProgressList extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          budget.categoryName,
-                          style: Theme.of(context).textTheme.titleMedium,
+                        Row(
+                          children: [
+                            FinanceIconBadge(
+                              icon: financeCategoryIcon(budget.categoryName),
+                              backgroundColor: color.withValues(alpha: 0.12),
+                              foregroundColor: color,
+                              size: 36,
+                              iconSize: 19,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                budget.categoryName,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
-                        LinearProgressIndicator(
+                        SegmentedProgressBar(
                           value: budget.percentage.clamp(0, 100) / 100,
                           color: color,
-                          backgroundColor: color.withValues(alpha: 0.2),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -239,11 +309,11 @@ class BudgetProgressList extends StatelessWidget {
                                     '${formatRupiah(budget.amountLimit)} '
                                     '(${budget.percentage.toStringAsFixed(0)}%)',
                         ),
-                        Text(
-                          budget.status,
-                          style: TextStyle(
-                            color: color,
-                            fontWeight: FontWeight.bold,
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _BudgetStatusChip(
+                            visual: status,
+                            label: _budgetStatusLabel(status),
                           ),
                         ),
                       ],
@@ -260,73 +330,67 @@ class BudgetProgressList extends StatelessWidget {
 }
 
 class RecentTransactionsList extends StatelessWidget {
-  const RecentTransactionsList({super.key, required this.transactions});
+  const RecentTransactionsList({
+    super.key,
+    required this.transactions,
+    this.hidden = false,
+  });
 
   final List<HomeTransaction> transactions;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
     if (transactions.isEmpty) {
-      return const Card(
-        child: Padding(
-          padding: EdgeInsets.all(20),
-          child: Text(
-            'Belum ada transaksi terakhir.',
-            textAlign: TextAlign.center,
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FinanceSectionHeading(title: 'Transaksi Terakhir'),
+          SizedBox(height: 10),
+          Card(
+            child: FinanceEmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'Belum ada transaksi terakhir.',
+            ),
           ),
-        ),
+        ],
       );
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Transaksi terakhir',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            ...transactions.take(5).map((transaction) {
-              final isIncome = transaction.type == 'pendapatan';
-              final isTransfer = transaction.type.startsWith('transfer_');
-              final color = isIncome
-                  ? Colors.green
-                  : isTransfer
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.error;
-              final icon = isIncome
-                  ? Icons.arrow_downward
-                  : isTransfer
-                  ? Icons.swap_horiz
-                  : Icons.arrow_upward;
-
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  backgroundColor: color.withValues(alpha: 0.15),
-                  foregroundColor: color,
-                  child: Icon(icon),
-                ),
-                title: Text(
-                  transaction.categoryName ??
-                      (isTransfer ? 'Transfer' : transaction.type),
-                ),
-                subtitle: Text(
-                  '${transaction.walletName} · '
-                  '${_shortDate(transaction.transactionDate)}',
-                ),
-                trailing: Text(
-                  formatRupiah(transaction.amount),
-                  style: TextStyle(color: color),
-                ),
-              );
-            }),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FinanceSectionHeading(
+          title: 'Transaksi Terakhir',
+          trailing: Text(
+            'Semua',
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: AppPalette.primary),
+          ),
         ),
-      ),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                for (
+                  var index = 0;
+                  index < transactions.length && index < 3;
+                  index++
+                ) ...[
+                  if (index > 0) ...[const Divider(height: 16)],
+                  _RecentTransactionTile(
+                    transaction: transactions[index],
+                    hidden: hidden,
+                    shortDate: _shortDate(transactions[index].transactionDate),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -340,6 +404,96 @@ class RecentTransactionsList extends StatelessWidget {
         '${date.year}';
   }
 }
+
+class _RecentTransactionTile extends StatelessWidget {
+  const _RecentTransactionTile({
+    required this.transaction,
+    required this.hidden,
+    required this.shortDate,
+  });
+
+  final HomeTransaction transaction;
+  final bool hidden;
+  final String shortDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncome = transaction.type == 'pendapatan';
+    final isTransfer = transaction.type.startsWith('transfer_');
+    final color = isIncome
+        ? AppPalette.mintInk
+        : isTransfer
+        ? AppPalette.ink
+        : AppPalette.roseInk;
+    final icon = isTransfer
+        ? Icons.swap_horiz
+        : financeCategoryIcon(transaction.categoryName ?? transaction.type);
+    final backgroundColor = isIncome
+        ? AppPalette.lavender
+        : isTransfer
+        ? AppPalette.tealBlock
+        : AppPalette.orangeBlock;
+    final amountPrefix = isIncome
+        ? '+'
+        : isTransfer
+        ? ''
+        : '-';
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: FinanceIconBadge(
+        icon: icon,
+        backgroundColor: backgroundColor,
+        foregroundColor: isTransfer ? Colors.white : AppPalette.ink,
+      ),
+      title: Text(
+        transaction.note ??
+            transaction.categoryName ??
+            (isTransfer ? 'Transfer' : transaction.type),
+      ),
+      subtitle: Text('${transaction.walletName} · $shortDate'),
+      trailing: Text(
+        hidden
+            ? hiddenBalance
+            : '$amountPrefix${formatRupiah(transaction.amount)}',
+        style: TextStyle(color: color, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _BudgetStatusChip extends StatelessWidget {
+  const _BudgetStatusChip({required this.visual, required this.label});
+
+  final BudgetStatusVisual visual;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = switch (visual) {
+      BudgetStatusVisual.safe => (AppPalette.mint, AppPalette.mintInk),
+      BudgetStatusVisual.warning => (AppPalette.peach, AppPalette.peachInk),
+      BudgetStatusVisual.exceeded => (AppPalette.rose, AppPalette.roseInk),
+    };
+    return Chip(
+      label: Text(label),
+      backgroundColor: colors.$1,
+      labelStyle: TextStyle(
+        color: colors.$2,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+    );
+  }
+}
+
+String _budgetStatusLabel(BudgetStatusVisual visual) => switch (visual) {
+  BudgetStatusVisual.safe => 'Aman',
+  BudgetStatusVisual.warning => 'Peringatan',
+  BudgetStatusVisual.exceeded => 'Terlampaui',
+};
 
 class _PieChartPainter extends CustomPainter {
   _PieChartPainter({required this.categories, required this.colors});
