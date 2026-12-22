@@ -4,11 +4,14 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../../../core/network/api_client.dart';
 import '../../budget/data/budget_controller.dart';
 import '../../budget/data/budget_models.dart';
 import '../../transactions/data/offline_sync_service.dart';
 import '../../wallet/data/wallet_controller.dart';
+import '../../wallet/data/wallet_format.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../data/bank_notification_models.dart';
 import '../data/notification_copy.dart';
@@ -114,36 +117,53 @@ class _NotificationListenerSettingsState
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ListTile(
-              leading: const Icon(Icons.notification_important_outlined),
-              title: const Text('Akses Notifikasi'),
-              subtitle: Text(
-                listener.permissionGranted ? 'Izin aktif' : 'Izin belum aktif',
-              ),
-              trailing: FilledButton(
-                onPressed: listener.openSettings,
-                child: const Text('Buka pengaturan'),
+            Card(
+              child: ListTile(
+                leading: const FinanceIconBadge(
+                  icon: Icons.notifications_active_outlined,
+                  backgroundColor: AppPalette.lavender,
+                ),
+                title: const Text('Akses Notifikasi'),
+                subtitle: Text(
+                  listener.permissionGranted
+                      ? 'Izin aktif'
+                      : 'Izin belum aktif',
+                ),
+                trailing: FilledButton.tonal(
+                  onPressed: listener.openSettings,
+                  child: const Text('Pengaturan'),
+                ),
               ),
             ),
-            ListTile(
-              leading: Icon(
-                notifications.a11NotificationPermissionGranted
-                    ? Icons.notifications_active_outlined
-                    : Icons.notifications_off_outlined,
-              ),
-              title: const Text(NotificationCopy.permissionTitle),
-              subtitle: Text(
-                notifications.a11NotificationPermissionGranted
-                    ? 'Ya, Edit, dan Tidak tersedia.'
-                    : 'Izin mati; antrean di dalam aplikasi tetap tersedia.',
-              ),
-              trailing: TextButton(
-                onPressed: () =>
-                    _requestA11NotificationPermission(context, notifications),
-                child: Text(
+            Card(
+              child: ListTile(
+                leading: FinanceIconBadge(
+                  icon: notifications.a11NotificationPermissionGranted
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_off_outlined,
+                  backgroundColor:
+                      notifications.a11NotificationPermissionGranted
+                      ? AppPalette.mint
+                      : AppPalette.peach,
+                  foregroundColor:
+                      notifications.a11NotificationPermissionGranted
+                      ? AppPalette.mintInk
+                      : AppPalette.peachInk,
+                ),
+                title: const Text(NotificationCopy.permissionTitle),
+                subtitle: Text(
                   notifications.a11NotificationPermissionGranted
-                      ? 'Aktif'
-                      : 'Izinkan',
+                      ? 'Ya, Edit, dan Tidak tersedia.'
+                      : 'Izin mati; antrean di dalam aplikasi tetap tersedia.',
+                ),
+                trailing: TextButton(
+                  onPressed: () =>
+                      _requestA11NotificationPermission(context, notifications),
+                  child: Text(
+                    notifications.a11NotificationPermissionGranted
+                        ? 'Aktif'
+                        : 'Izinkan',
+                  ),
                 ),
               ),
             ),
@@ -178,7 +198,8 @@ class _NotificationListenerSettingsState
               onChanged: listener.setAutoRecordEnabled,
             ),
             const SizedBox(height: 8),
-            Text('Bank', style: Theme.of(context).textTheme.titleMedium),
+            const FinanceSectionHeading(title: 'Bank'),
+            const SizedBox(height: 6),
             for (final source in notificationSourcePresets.where(
               (source) => source.kind == NotificationSourceKind.bank,
             ))
@@ -192,7 +213,8 @@ class _NotificationListenerSettingsState
                     _togglePreset(source, listener, wallets, enabled),
               ),
             const SizedBox(height: 8),
-            Text('E-wallet', style: Theme.of(context).textTheme.titleMedium),
+            const FinanceSectionHeading(title: 'E-wallet'),
+            const SizedBox(height: 6),
             for (final source in notificationSourcePresets.where(
               (source) => source.kind == NotificationSourceKind.eWallet,
             ))
@@ -894,16 +916,53 @@ class _PendingCandidateTile extends StatelessWidget {
     final displayedAmount = candidate.isTransfer
         ? candidate.transferAmount ?? candidate.amount
         : candidate.amount;
+    final icon = candidate.isTransfer
+        ? Icons.swap_horiz_rounded
+        : financeCategoryIcon(candidate.suggestedCategoryName);
+    final badgeColor = candidate.transactionType == 'pendapatan'
+        ? AppPalette.mint
+        : candidate.isTransfer
+        ? AppPalette.lavender
+        : AppPalette.peach;
+    final badgeInk = candidate.transactionType == 'pendapatan'
+        ? AppPalette.mintInk
+        : candidate.isTransfer
+        ? AppPalette.primaryDark
+        : AppPalette.peachInk;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${candidate.sourceName} · Rp ${displayedAmount.toStringAsFixed(0)}',
-              style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              children: [
+                FinanceIconBadge(
+                  icon: icon,
+                  backgroundColor: badgeColor,
+                  foregroundColor: badgeInk,
+                  size: 48,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        candidate.sourceName,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        formatRupiah(displayedAmount),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(color: badgeInk),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 10),
             Text(
               candidate.isTransfer
                   ? 'Jenis: Transfer ke ${candidate.transferToWalletName ?? 'dompet pasangan'}'
@@ -912,9 +971,7 @@ class _PendingCandidateTile extends StatelessWidget {
                   : 'Jenis: Pengeluaran',
             ),
             if (candidate.adminFeeAmount > 0)
-              Text(
-                'Biaya admin: Rp ${candidate.adminFeeAmount.toStringAsFixed(0)}',
-              ),
+              Text('Biaya admin: ${formatRupiah(candidate.adminFeeAmount)}'),
             if (candidate.holdUntilMilliseconds != null &&
                 candidate.holdUntilMilliseconds! >
                     DateTime.now().millisecondsSinceEpoch)

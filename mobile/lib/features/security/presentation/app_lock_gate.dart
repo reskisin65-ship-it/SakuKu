@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../auth/presentation/auth_gate.dart';
 import '../data/app_lock_controller.dart';
@@ -53,56 +55,77 @@ class _AppLockScreenState extends State<_AppLockScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.lock_outline, size: 72),
-                  const SizedBox(height: 16),
-                  Text(
-                    'SakuKu terkunci',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 24),
-                  TextField(
-                    controller: _controller,
-                    obscureText: true,
-                    maxLength: 6,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'PIN 6 digit'),
-                    onSubmitted: (_) => _verifyPin(),
-                  ),
-                  if (_message != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        _message!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: AppTheme.backgroundGradient),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        const FinanceIconBadge(
+                          icon: Icons.shield_outlined,
+                          size: 76,
+                          iconSize: 40,
                         ),
-                      ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'SakuKu terkunci',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Masukkan PIN untuk melindungi keuanganmu.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: AppPalette.muted),
+                        ),
+                        const SizedBox(height: 22),
+                        TextField(
+                          controller: _controller,
+                          obscureText: true,
+                          maxLength: 6,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'PIN 6 digit',
+                            prefixIcon: Icon(Icons.pin_outlined),
+                          ),
+                          onSubmitted: (_) => _verifyPin(),
+                        ),
+                        if (_message != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              _message!,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: _verifyPin,
+                          child: const Text('Buka kunci'),
+                        ),
+                        if (widget.appLock.biometricEnabled &&
+                            widget.appLock.biometricAvailable)
+                          TextButton.icon(
+                            onPressed: _authenticateBiometric,
+                            icon: const Icon(Icons.fingerprint),
+                            label: const Text('Gunakan biometrik'),
+                          ),
+                        TextButton(
+                          onPressed: _forgotPin,
+                          child: const Text('Lupa PIN? Logout dan login ulang'),
+                        ),
+                      ],
                     ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _verifyPin,
-                    child: const Text('Buka kunci'),
                   ),
-                  if (widget.appLock.biometricEnabled &&
-                      widget.appLock.biometricAvailable)
-                    TextButton.icon(
-                      onPressed: _authenticateBiometric,
-                      icon: const Icon(Icons.fingerprint),
-                      label: const Text('Gunakan biometrik'),
-                    ),
-                  TextButton(
-                    onPressed: _forgotPin,
-                    child: const Text('Lupa PIN? Logout dan login ulang'),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

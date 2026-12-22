@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
+import '../../budget/data/budget_status.dart';
 import '../../budget/presentation/budget_list_screen.dart';
 import '../../wallet/data/wallet_format.dart';
 import '../../wallet/presentation/wallet_form_screen.dart';
@@ -85,65 +88,119 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     final pendingCount = context.watch<OfflineSyncService>().pendingCount;
     final visibility = context.watch<BalanceVisibilityController>();
     return [
-      Text(
-        'Halo, ${data.user.name}',
-        style: Theme.of(context).textTheme.headlineMedium,
-      ),
-      const SizedBox(height: 16),
-      Row(
-        children: [
-          IconButton(
-            tooltip: 'Bulan sebelumnya',
-            onPressed: () => _changePeriod(-1, controller),
-            icon: const Icon(Icons.chevron_left),
-          ),
-          Expanded(
-            child: Text(
-              '${_monthName(_period.month)} ${_period.year}',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
+      FinanceGradientPanel(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Halo, ${data.user.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: Colors.white),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Ringkasan keuanganmu',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.82),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const FinanceIconBadge(
+                  icon: Icons.account_balance_wallet_rounded,
+                  backgroundColor: Color(0x33FFFFFF),
+                  foregroundColor: Colors.white,
+                  size: 48,
+                  iconSize: 27,
+                ),
+              ],
             ),
-          ),
-          IconButton(
-            tooltip: 'Bulan berikutnya',
-            onPressed: () => _changePeriod(1, controller),
-            icon: const Icon(Icons.chevron_right),
-          ),
-        ],
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.center,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Bulan sebelumnya',
+                      onPressed: () => _changePeriod(-1, controller),
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Text(
+                      '${_monthName(_period.month)} ${_period.year}',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    IconButton(
+                      tooltip: 'Bulan berikutnya',
+                      onPressed: () => _changePeriod(1, controller),
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _SummaryTile(
+                    label: 'Pendapatan',
+                    value: data.summary.income,
+                    hidden: visibility.hidden,
+                    icon: Icons.south_west_rounded,
+                    color: AppPalette.mintInk,
+                    backgroundColor: AppPalette.mint,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SummaryTile(
+                    label: 'Pengeluaran',
+                    value: data.summary.expense,
+                    hidden: visibility.hidden,
+                    icon: Icons.north_east_rounded,
+                    color: AppPalette.peachInk,
+                    backgroundColor: AppPalette.peach,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _SummaryTile(
+                    label: 'Sisa bulan ini',
+                    value: data.summary.net,
+                    hidden: visibility.hidden,
+                    icon: Icons.savings_outlined,
+                    color: AppPalette.primaryDark,
+                    backgroundColor: AppPalette.lavender,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 14),
       BalanceCard(
         balance: data.totalBalance,
         hidden: visibility.hidden,
         onToggle: visibility.toggle,
-      ),
-      const SizedBox(height: 12),
-      Row(
-        children: [
-          Expanded(
-            child: _SummaryTile(
-              label: 'Pendapatan',
-              value: data.summary.income,
-              color: Colors.green,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _SummaryTile(
-              label: 'Pengeluaran',
-              value: data.summary.expense,
-              color: Theme.of(context).colorScheme.error,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _SummaryTile(
-              label: 'Selisih',
-              value: data.summary.net,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-        ],
       ),
       const SizedBox(height: 20),
       Wrap(
@@ -188,7 +245,54 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ],
       ),
       const SizedBox(height: 20),
-      ExpenseCategoryChart(categories: data.expenseCategories),
+      if (data.budgets.isNotEmpty) ...[
+        _FeaturedBudgetCard(
+          budget: data.budgets.first,
+          hidden: visibility.hidden,
+          onTap: () => _push(context, const BudgetListScreen()),
+        ),
+        const SizedBox(height: 20),
+      ],
+      FinanceSectionHeading(
+        title: 'Dompet aktif',
+        trailing: TextButton(
+          onPressed: () => _push(context, const WalletListScreen()),
+          child: const Text('Semua'),
+        ),
+      ),
+      const SizedBox(height: 10),
+      if (data.wallets.isEmpty)
+        const Card(
+          child: FinanceEmptyState(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Belum ada dompet.',
+            description: 'Tambahkan dompet untuk melihat saldomu di sini.',
+          ),
+        )
+      else
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 1.72,
+          children: [
+            for (final wallet in data.wallets)
+              _WalletSummaryCard(
+                name: wallet.name,
+                type: wallet.type,
+                balance: wallet.balance,
+                hidden: visibility.hidden,
+                onTap: () => _push(context, const WalletListScreen()),
+              ),
+          ],
+        ),
+      const SizedBox(height: 20),
+      ExpenseCategoryChart(
+        categories: data.expenseCategories,
+        hidden: visibility.hidden,
+      ),
       const SizedBox(height: 12),
       BudgetProgressList(
         budgets: data.budgets,
@@ -196,7 +300,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         onTap: () => _push(context, const BudgetListScreen()),
       ),
       const SizedBox(height: 12),
-      RecentTransactionsList(transactions: data.recentTransactions),
+      RecentTransactionsList(
+        transactions: data.recentTransactions,
+        hidden: visibility.hidden,
+      ),
       const SizedBox(height: 20),
       if (controller.error != null)
         Padding(
@@ -204,34 +311,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           child: Text(
             controller.error!,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        ),
-      Text('Dompet aktif', style: Theme.of(context).textTheme.titleLarge),
-      const SizedBox(height: 8),
-      if (data.wallets.isEmpty)
-        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(20),
-            child: Text(
-              'Belum ada dompet. Tambahkan dompet pertama.',
-              textAlign: TextAlign.center,
-            ),
-          ),
-        )
-      else
-        ...data.wallets.map(
-          (wallet) => Card(
-            child: ListTile(
-              leading: const Icon(Icons.account_balance_wallet),
-              title: Text(wallet.name),
-              subtitle: Text(wallet.type),
-              trailing: Text(
-                visibility.hidden
-                    ? hiddenBalance
-                    : formatRupiah(wallet.balance),
-              ),
-              onTap: () => _push(context, const WalletListScreen()),
-            ),
           ),
         ),
     ];
@@ -271,28 +350,224 @@ class _SummaryTile extends StatelessWidget {
   const _SummaryTile({
     required this.label,
     required this.value,
+    required this.hidden,
+    required this.icon,
     required this.color,
+    required this.backgroundColor,
   });
 
   final String label;
   final double value;
+  final bool hidden;
+  final IconData icon;
   final Color color;
+  final Color backgroundColor;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppRadius.medium),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FinanceIconBadge(
+            icon: icon,
+            backgroundColor: backgroundColor,
+            foregroundColor: color,
+            size: 30,
+            iconSize: 17,
+          ),
+          const SizedBox(height: 7),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppPalette.muted, fontSize: 11),
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              hidden ? hiddenBalance : formatRupiah(value),
+              style: TextStyle(color: color, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeaturedBudgetCard extends StatelessWidget {
+  const _FeaturedBudgetCard({
+    required this.budget,
+    required this.hidden,
+    required this.onTap,
+  });
+
+  final HomeBudget budget;
+  final bool hidden;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final visual = budgetStatusVisual(budget.status);
+    final color = budgetStatusColor(visual, Theme.of(context).colorScheme);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.large),
+      child: FinanceGradientPanel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label),
-            const SizedBox(height: 6),
-            Text(
-              formatRupiah(value),
-              style: TextStyle(color: color, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                FinanceIconBadge(
+                  icon: financeCategoryIcon(budget.categoryName),
+                  backgroundColor: Color(0x33FFFFFF),
+                  foregroundColor: Colors.white,
+                  size: 44,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Anggaran bulan ini',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(color: Colors.white),
+                      ),
+                      Text(
+                        budget.categoryName,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.82),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  '${budget.percentage.toStringAsFixed(0)}%',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: Colors.white),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            SegmentedProgressBar(
+              value: budget.percentage.clamp(0, 100) / 100,
+              color: color,
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    hidden
+                        ? 'Sisa $hiddenBalance'
+                        : 'Sisa ${formatRupiah(budget.remaining)}',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Colors.white),
+                  ),
+                ),
+                Text(
+                  'Detail',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: Colors.white,
+                    decoration: TextDecoration.underline,
+                    decorationColor: Colors.white,
+                  ),
+                ),
+              ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WalletSummaryCard extends StatelessWidget {
+  const _WalletSummaryCard({
+    required this.name,
+    required this.type,
+    required this.balance,
+    required this.hidden,
+    required this.onTap,
+  });
+
+  final String name;
+  final String type;
+  final double balance;
+  final bool hidden;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, background, foreground) = switch (type) {
+      'bank' => (
+        Icons.account_balance_rounded,
+        AppPalette.peach,
+        AppPalette.peachInk,
+      ),
+      'e_wallet' => (
+        Icons.phone_android_rounded,
+        AppPalette.lavender,
+        AppPalette.primaryDark,
+      ),
+      _ => (Icons.payments_outlined, AppPalette.mint, AppPalette.mintInk),
+    };
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.large),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              FinanceIconBadge(
+                icon: icon,
+                backgroundColor: background,
+                foregroundColor: foreground,
+                size: 38,
+                iconSize: 20,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        hidden ? hiddenBalance : formatRupiah(balance),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppPalette.ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -307,14 +582,14 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 100),
-      child: Column(
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
-        ],
+    return Card(
+      child: FinanceEmptyState(
+        icon: Icons.cloud_off_outlined,
+        title: message,
+        action: FilledButton(
+          onPressed: onRetry,
+          child: const Text('Coba lagi'),
+        ),
       ),
     );
   }

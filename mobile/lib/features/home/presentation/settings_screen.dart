@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../notifications/data/notification_service.dart';
 import '../../notifications/presentation/notification_listener_settings.dart';
@@ -16,35 +18,116 @@ class SettingsScreen extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('Pengaturan')),
           body: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
-              ListTile(
-                leading: const Icon(Icons.person),
-                title: Text(auth.user?.name ?? ''),
-                subtitle: Text(auth.user?.email ?? ''),
+              FinanceGradientPanel(
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppPalette.primary,
+                      child: Text(
+                        _initials(auth.user?.name),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(color: AppPalette.primary),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            auth.user?.name ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(color: Colors.white),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            auth.user?.email ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.82),
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
               ),
-              const Divider(),
-              SecuritySettings(auth: auth),
-              const Divider(),
-              const NotificationListenerSettings(),
-              const Divider(),
-              SwitchListTile(
-                secondary: const Icon(Icons.notifications_outlined),
-                title: const Text('Pengingat harian'),
-                subtitle: const Text('Pengingat pencatatan pukul 20.00'),
-                value: notifications.dailyReminderEnabled,
-                onChanged: notifications.setDailyReminderEnabled,
+              const SizedBox(height: 22),
+              const FinanceSectionHeading(title: 'Pengingat & keamanan'),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        secondary: const FinanceIconBadge(
+                          icon: Icons.alarm_outlined,
+                          backgroundColor: AppPalette.peach,
+                          foregroundColor: AppPalette.peachInk,
+                          size: 40,
+                        ),
+                        title: const Text('Pengingat harian'),
+                        subtitle: const Text(
+                          'Pengingat pencatatan pukul 20.00',
+                        ),
+                        value: notifications.dailyReminderEnabled,
+                        onChanged: notifications.setDailyReminderEnabled,
+                      ),
+                      const Divider(indent: 16, endIndent: 16),
+                      SecuritySettings(auth: auth),
+                    ],
+                  ),
+                ),
               ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.logout),
-                title: const Text('Logout'),
-                onTap: auth.loading ? null : () => auth.logout(),
+              const SizedBox(height: 22),
+              const FinanceSectionHeading(title: 'Pencatatan otomatis'),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: const NotificationListenerSettings(),
+                ),
+              ),
+              const SizedBox(height: 20),
+              OutlinedButton.icon(
+                onPressed: auth.loading ? null : () => auth.logout(),
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('Keluar'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppPalette.roseInk,
+                  backgroundColor: AppPalette.rose,
+                  side: BorderSide.none,
+                ),
               ),
             ],
           ),
         );
       },
     );
+  }
+
+  String _initials(String? name) {
+    final parts = (name ?? '').trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty || parts.first.isEmpty) {
+      return 'S';
+    }
+    return parts.take(2).map((part) => part[0].toUpperCase()).join();
   }
 }

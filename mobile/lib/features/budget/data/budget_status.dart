@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 enum BudgetStatusVisual { safe, warning, exceeded }
 
 BudgetStatusVisual budgetStatusVisual(String status) {
@@ -12,8 +14,8 @@ BudgetStatusVisual budgetStatusVisual(String status) {
 
 Color budgetStatusColor(BudgetStatusVisual status, ColorScheme scheme) {
   return switch (status) {
-    BudgetStatusVisual.warning => Colors.orange,
+    BudgetStatusVisual.warning => AppPalette.peachInk,
     BudgetStatusVisual.exceeded => scheme.error,
-    BudgetStatusVisual.safe => Colors.green,
+    BudgetStatusVisual.safe => AppPalette.mintInk,
   };
 }

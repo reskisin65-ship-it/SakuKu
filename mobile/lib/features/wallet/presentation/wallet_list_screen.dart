@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/finance_widgets.dart';
 import '../../security/data/balance_visibility_controller.dart';
 import '../data/wallet_controller.dart';
 import '../data/wallet_format.dart';
@@ -56,13 +58,26 @@ class _WalletListScreenState extends State<WalletListScreen> {
                   hidden: visibility.hidden,
                   onToggle: visibility.toggle,
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Tampilkan dompet arsip'),
-                  value: controller.includeArchived,
-                  onChanged: controller.loading
-                      ? null
-                      : (value) => controller.load(includeArchived: value),
+                const SizedBox(height: 18),
+                FinanceSectionHeading(
+                  title: 'Daftar dompet',
+                  trailing: Text(
+                    '${controller.wallets.length} dompet',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                Card(
+                  child: SwitchListTile(
+                    secondary: const FinanceIconBadge(
+                      icon: Icons.inventory_2_outlined,
+                      size: 40,
+                    ),
+                    title: const Text('Tampilkan dompet arsip'),
+                    value: controller.includeArchived,
+                    onChanged: controller.loading
+                        ? null
+                        : (value) => controller.load(includeArchived: value),
+                  ),
                 ),
                 if (controller.loading && controller.wallets.isEmpty)
                   const Padding(
@@ -77,12 +92,11 @@ class _WalletListScreenState extends State<WalletListScreen> {
                     ),
                   )
                 else if (controller.wallets.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 80),
-                    child: Center(
-                      child: Text(
-                        'Belum ada dompet. Tambahkan dompet pertama.',
-                      ),
+                  const Card(
+                    child: FinanceEmptyState(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: 'Belum ada dompet.',
+                      description: 'Tambahkan dompet pertamamu untuk mulai.',
                     ),
                   )
                 else
@@ -218,31 +232,46 @@ class _TotalBalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Total saldo aktif'),
-                  const SizedBox(height: 8),
-                  Text(
-                    hidden ? hiddenBalance : formatRupiah(balance),
-                    style: Theme.of(context).textTheme.headlineMedium,
+    return FinanceGradientPanel(
+      child: Row(
+        children: [
+          const FinanceIconBadge(
+            icon: Icons.account_balance_wallet_rounded,
+            backgroundColor: Color(0x33FFFFFF),
+            foregroundColor: Colors.white,
+            size: 50,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Total saldo semua dompet',
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Colors.white.withValues(alpha: 0.82)),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  hidden ? hiddenBalance : formatRupiah(balance),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
-              onPressed: onToggle,
-              icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
+          ),
+          IconButton(
+            tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
+            onPressed: onToggle,
+            color: Colors.white,
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0x33FFFFFF),
             ),
-          ],
-        ),
+            icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
+          ),
+        ],
       ),
     );
   }
@@ -267,21 +296,45 @@ class _WalletTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (icon, background, foreground) = switch (wallet.type) {
+      'bank' => (
+        Icons.account_balance_rounded,
+        AppPalette.peach,
+        AppPalette.peachInk,
+      ),
+      'e_wallet' => (
+        Icons.phone_android_rounded,
+        AppPalette.lavender,
+        AppPalette.primaryDark,
+      ),
+      _ => (Icons.payments_outlined, AppPalette.mint, AppPalette.mintInk),
+    };
     return Card(
       child: ListTile(
-        leading: Icon(switch (wallet.type) {
-          'bank' => Icons.account_balance,
-          'e_wallet' => Icons.phone_android,
-          _ => Icons.payments,
-        }),
-        title: Text(wallet.name),
+        leading: FinanceIconBadge(
+          icon: icon,
+          backgroundColor: background,
+          foregroundColor: foreground,
+          size: 48,
+        ),
+        title: Text(
+          wallet.name,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         subtitle: Text(
-          '${wallet.type} · ${wallet.isArchived ? 'Arsip' : 'Aktif'}',
+          '${switch (wallet.type) {
+            'e_wallet' => 'E-Wallet',
+            'bank' => 'Bank',
+            _ => 'Tunai',
+          }} · ${wallet.isArchived ? 'Arsip' : 'Aktif'}',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(hidden ? hiddenBalance : formatRupiah(wallet.balance)),
+            Text(
+              hidden ? hiddenBalance : formatRupiah(wallet.balance),
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             PopupMenuButton<String>(
               onSelected: (value) {
                 switch (value) {
@@ -325,14 +378,14 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 80),
-      child: Column(
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
-        ],
+    return Card(
+      child: FinanceEmptyState(
+        icon: Icons.cloud_off_outlined,
+        title: message,
+        action: FilledButton(
+          onPressed: onRetry,
+          child: const Text('Coba lagi'),
+        ),
       ),
     );
   }

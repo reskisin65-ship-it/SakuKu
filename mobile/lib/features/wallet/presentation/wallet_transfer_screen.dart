@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/finance_widgets.dart';
+import '../../security/data/balance_visibility_controller.dart';
 import '../data/wallet_controller.dart';
 import '../data/wallet_format.dart';
 import '../data/wallet_validators.dart';
@@ -29,6 +31,7 @@ class _WalletTransferScreenState extends State<WalletTransferScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final balanceHidden = context.watch<BalanceVisibilityController>().hidden;
     return Scaffold(
       appBar: AppBar(title: const Text('Transfer')),
       body: Consumer<WalletController>(
@@ -39,118 +42,140 @@ class _WalletTransferScreenState extends State<WalletTransferScreen> {
 
           if (wallets.length < 2) {
             return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Minimal dua dompet aktif diperlukan untuk transfer.',
-                  textAlign: TextAlign.center,
-                ),
+              child: FinanceEmptyState(
+                icon: Icons.swap_horiz_rounded,
+                title: 'Belum dapat melakukan transfer.',
+                description:
+                    'Minimal dua dompet aktif diperlukan untuk transfer.',
               ),
             );
           }
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DropdownButtonFormField<int>(
-                    initialValue: _fromWalletId,
-                    decoration: const InputDecoration(labelText: 'Dompet asal'),
-                    items: wallets
-                        .map(
-                          (wallet) => DropdownMenuItem(
-                            value: wallet.id,
-                            child: Text(
-                              '${wallet.name} · ${formatRupiah(wallet.balance)}',
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    validator: (_) =>
-                        WalletValidators.walletPair(_fromWalletId, _toWalletId),
-                    onChanged: (value) => setState(() => _fromWalletId = value),
-                  ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<int>(
-                    initialValue: _toWalletId,
-                    decoration: const InputDecoration(
-                      labelText: 'Dompet tujuan',
-                    ),
-                    items: wallets
-                        .map(
-                          (wallet) => DropdownMenuItem(
-                            value: wallet.id,
-                            child: Text(
-                              '${wallet.name} · ${formatRupiah(wallet.balance)}',
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    validator: (_) =>
-                        WalletValidators.walletPair(_fromWalletId, _toWalletId),
-                    onChanged: (value) => setState(() => _toWalletId = value),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _amountController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(labelText: 'Nominal'),
-                    validator: WalletValidators.positiveAmount,
-                  ),
-                  const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2100),
-                        initialDate: _date,
-                      );
-                      if (date != null) {
-                        setState(() => _date = date);
-                      }
-                    },
-                    icon: const Icon(Icons.calendar_today),
-                    label: Text(
-                      '${_date.day.toString().padLeft(2, '0')}-'
-                      '${_date.month.toString().padLeft(2, '0')}-'
-                      '${_date.year}',
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _noteController,
-                    maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'Catatan'),
-                  ),
-                  const SizedBox(height: 24),
-                  if (controller.error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Text(
-                        controller.error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+            padding: const EdgeInsets.all(20),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Center(
+                        child: FinanceIconBadge(
+                          icon: Icons.swap_horiz_rounded,
+                          size: 62,
+                          iconSize: 32,
                         ),
                       ),
-                    ),
-                  FilledButton(
-                    onPressed: controller.mutating
-                        ? null
-                        : () => _submit(context),
-                    child: controller.mutating
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Transfer'),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int>(
+                        initialValue: _fromWalletId,
+                        decoration: const InputDecoration(
+                          labelText: 'Dompet asal',
+                        ),
+                        items: wallets
+                            .map(
+                              (wallet) => DropdownMenuItem(
+                                value: wallet.id,
+                                child: Text(
+                                  '${wallet.name} · ${balanceHidden ? hiddenBalance : formatRupiah(wallet.balance)}',
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        validator: (_) => WalletValidators.walletPair(
+                          _fromWalletId,
+                          _toWalletId,
+                        ),
+                        onChanged: (value) =>
+                            setState(() => _fromWalletId = value),
+                      ),
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int>(
+                        initialValue: _toWalletId,
+                        decoration: const InputDecoration(
+                          labelText: 'Dompet tujuan',
+                        ),
+                        items: wallets
+                            .map(
+                              (wallet) => DropdownMenuItem(
+                                value: wallet.id,
+                                child: Text(
+                                  '${wallet.name} · ${balanceHidden ? hiddenBalance : formatRupiah(wallet.balance)}',
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        validator: (_) => WalletValidators.walletPair(
+                          _fromWalletId,
+                          _toWalletId,
+                        ),
+                        onChanged: (value) =>
+                            setState(() => _toWalletId = value),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _amountController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(labelText: 'Nominal'),
+                        validator: WalletValidators.positiveAmount,
+                      ),
+                      const SizedBox(height: 16),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final date = await showDatePicker(
+                            context: context,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2100),
+                            initialDate: _date,
+                          );
+                          if (date != null) {
+                            setState(() => _date = date);
+                          }
+                        },
+                        icon: const Icon(Icons.calendar_today),
+                        label: Text(
+                          '${_date.day.toString().padLeft(2, '0')}-'
+                          '${_date.month.toString().padLeft(2, '0')}-'
+                          '${_date.year}',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _noteController,
+                        maxLines: 3,
+                        decoration: const InputDecoration(labelText: 'Catatan'),
+                      ),
+                      const SizedBox(height: 24),
+                      if (controller.error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Text(
+                            controller.error!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      FilledButton(
+                        onPressed: controller.mutating
+                            ? null
+                            : () => _submit(context),
+                        child: controller.mutating
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Transfer'),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           );
@@ -176,6 +201,7 @@ class _WalletTransferScreenState extends State<WalletTransferScreen> {
     });
 
     if (result != null && context.mounted) {
+      final balanceHidden = context.read<BalanceVisibilityController>().hidden;
       await showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
@@ -184,9 +210,13 @@ class _WalletTransferScreenState extends State<WalletTransferScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Dompet asal: ${formatRupiah(result.fromWallet.balance)}'),
+              Text(
+                'Dompet asal: ${balanceHidden ? hiddenBalance : formatRupiah(result.fromWallet.balance)}',
+              ),
               const SizedBox(height: 8),
-              Text('Dompet tujuan: ${formatRupiah(result.toWallet.balance)}'),
+              Text(
+                'Dompet tujuan: ${balanceHidden ? hiddenBalance : formatRupiah(result.toWallet.balance)}',
+              ),
             ],
           ),
           actions: [

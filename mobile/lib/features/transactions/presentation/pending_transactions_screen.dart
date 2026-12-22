@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/finance_widgets.dart';
+import '../../security/data/balance_visibility_controller.dart';
+import '../../wallet/data/wallet_format.dart';
 import '../data/offline_sync_service.dart';
 import '../data/offline_transaction.dart';
 
@@ -23,13 +26,17 @@ class _PendingTransactionsScreenState extends State<PendingTransactionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visibility = context.watch<BalanceVisibilityController>();
     return Consumer<OfflineSyncService>(
       builder: (context, sync, _) {
         return Scaffold(
           appBar: AppBar(title: const Text('Antrean transaksi')),
           body: sync.items.isEmpty
               ? const Center(
-                  child: Text('Tidak ada transaksi menunggu sinkronisasi.'),
+                  child: FinanceEmptyState(
+                    icon: Icons.sync_rounded,
+                    title: 'Tidak ada transaksi menunggu sinkronisasi.',
+                  ),
                 )
               : ListView(
                   padding: const EdgeInsets.all(16),
@@ -48,6 +55,7 @@ class _PendingTransactionsScreenState extends State<PendingTransactionsScreen> {
                     ...sync.items.map(
                       (item) => _PendingTransactionTile(
                         item: item,
+                        hidden: visibility.hidden,
                         onRetry: () => sync.retry(item.clientUuid),
                         onDelete: () => _confirmDelete(context, sync, item),
                       ),
@@ -90,17 +98,20 @@ class _PendingTransactionsScreenState extends State<PendingTransactionsScreen> {
 class _PendingTransactionTile extends StatelessWidget {
   const _PendingTransactionTile({
     required this.item,
+    required this.hidden,
     required this.onRetry,
     required this.onDelete,
   });
 
   final OfflineTransaction item;
+  final bool hidden;
   final VoidCallback onRetry;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final rejected = item.status == 'rejected';
+    final amount = item.payload['amount'];
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -112,7 +123,13 @@ class _PendingTransactionTile extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 6),
-            Text('Jumlah: ${item.payload['amount']}'),
+            Text(
+              hidden
+                  ? 'Jumlah: Rp ••••••'
+                  : amount is num
+                  ? 'Jumlah: ${formatRupiah(amount.toDouble())}'
+                  : 'Jumlah tidak tersedia',
+            ),
             Text('Percobaan: ${item.attemptCount}'),
             if (item.lastError != null)
               Text(
