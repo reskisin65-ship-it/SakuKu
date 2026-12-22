@@ -1,3 +1,5 @@
+const hiddenBalance = 'Rp ••••••';
+
 String formatRupiah(double value) {
   final digits = value.round().toString();
   final buffer = StringBuffer();

@@ -16,6 +16,9 @@ import 'features/home/data/home_controller.dart';
 import 'features/home/data/home_repository.dart';
 import 'features/notifications/data/notification_service.dart';
 import 'features/notifications/data/notification_storage.dart';
+import 'features/security/data/app_lock_controller.dart';
+import 'features/security/data/app_security_storage.dart';
+import 'features/security/data/balance_visibility_controller.dart';
 import 'features/transactions/data/connectivity_monitor.dart';
 import 'features/transactions/data/offline_sync_service.dart';
 import 'features/transactions/data/offline_transaction_queue.dart';
@@ -49,6 +52,15 @@ Future<void> main() async {
   );
   authController.attachOfflineSyncService(offlineSyncService);
   final navigatorKey = GlobalKey<NavigatorState>();
+  final appSecurityStorage = SecureAppSecurityStorage();
+  final appLockController = AppLockController(storage: appSecurityStorage);
+  final balanceVisibilityController = BalanceVisibilityController(
+    storage: appSecurityStorage,
+  );
+  await Future.wait([
+    appLockController.initialize(),
+    balanceVisibilityController.initialize(),
+  ]);
   await notificationService.initialize(navigatorKey);
   final walletController = WalletController(
     repository: WalletRepository(
@@ -78,6 +90,8 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: homeController),
         ChangeNotifierProvider.value(value: notificationService),
         ChangeNotifierProvider.value(value: offlineSyncService),
+        ChangeNotifierProvider.value(value: appLockController),
+        ChangeNotifierProvider.value(value: balanceVisibilityController),
       ],
       child: SakukuApp(navigatorKey: navigatorKey),
     ),

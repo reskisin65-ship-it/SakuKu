@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../security/data/balance_visibility_controller.dart';
 import '../data/wallet_controller.dart';
 import '../data/wallet_format.dart';
 import '../data/wallet_models.dart';
@@ -25,6 +26,7 @@ class _WalletListScreenState extends State<WalletListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visibility = context.watch<BalanceVisibilityController>();
     return Consumer<WalletController>(
       builder: (context, controller, _) {
         return Scaffold(
@@ -49,7 +51,11 @@ class _WalletListScreenState extends State<WalletListScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-                _TotalBalanceCard(balance: controller.totalBalance),
+                _TotalBalanceCard(
+                  balance: controller.totalBalance,
+                  hidden: visibility.hidden,
+                  onToggle: visibility.toggle,
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Tampilkan dompet arsip'),
@@ -83,6 +89,7 @@ class _WalletListScreenState extends State<WalletListScreen> {
                   ...controller.wallets.map(
                     (wallet) => _WalletTile(
                       wallet: wallet,
+                      hidden: visibility.hidden,
                       onEdit: () => _openForm(context, wallet),
                       onArchive: () => _archive(context, wallet),
                       onUnarchive: () => _unarchive(context, wallet),
@@ -199,23 +206,40 @@ class _WalletListScreenState extends State<WalletListScreen> {
 }
 
 class _TotalBalanceCard extends StatelessWidget {
-  const _TotalBalanceCard({required this.balance});
+  const _TotalBalanceCard({
+    required this.balance,
+    required this.hidden,
+    required this.onToggle,
+  });
 
   final double balance;
+  final bool hidden;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            const Text('Total saldo aktif'),
-            const SizedBox(height: 8),
-            Text(
-              formatRupiah(balance),
-              style: Theme.of(context).textTheme.headlineMedium,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Total saldo aktif'),
+                  const SizedBox(height: 8),
+                  Text(
+                    hidden ? hiddenBalance : formatRupiah(balance),
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
+              onPressed: onToggle,
+              icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
             ),
           ],
         ),
@@ -227,6 +251,7 @@ class _TotalBalanceCard extends StatelessWidget {
 class _WalletTile extends StatelessWidget {
   const _WalletTile({
     required this.wallet,
+    required this.hidden,
     required this.onEdit,
     required this.onArchive,
     required this.onUnarchive,
@@ -234,6 +259,7 @@ class _WalletTile extends StatelessWidget {
   });
 
   final WalletModel wallet;
+  final bool hidden;
   final VoidCallback onEdit;
   final VoidCallback onArchive;
   final VoidCallback onUnarchive;
@@ -255,7 +281,7 @@ class _WalletTile extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(formatRupiah(wallet.balance)),
+            Text(hidden ? hiddenBalance : formatRupiah(wallet.balance)),
             PopupMenuButton<String>(
               onSelected: (value) {
                 switch (value) {

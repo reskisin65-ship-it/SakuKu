@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../auth/data/auth_controller.dart';
 import '../../notifications/data/notification_service.dart';
+import '../../security/presentation/security_settings.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -21,6 +22,8 @@ class SettingsScreen extends StatelessWidget {
                 title: Text(auth.user?.name ?? ''),
                 subtitle: Text(auth.user?.email ?? ''),
               ),
+              const Divider(),
+              SecuritySettings(auth: auth),
               const Divider(),
               SwitchListTile(
                 secondary: const Icon(Icons.notifications_outlined),

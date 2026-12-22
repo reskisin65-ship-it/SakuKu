@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../security/data/balance_visibility_controller.dart';
 import '../../wallet/data/wallet_format.dart';
 import '../data/budget_controller.dart';
 import '../data/budget_models.dart';
@@ -31,6 +32,7 @@ class _BudgetListScreenState extends State<BudgetListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visibility = context.watch<BalanceVisibilityController>();
     return Consumer<BudgetController>(
       builder: (context, controller, _) {
         return Scaffold(
@@ -120,6 +122,7 @@ class _BudgetListScreenState extends State<BudgetListScreen> {
                   ...controller.budgets.map(
                     (budget) => _BudgetTile(
                       budget: budget,
+                      hidden: visibility.hidden,
                       onEdit: () => _openEdit(context, budget),
                       onDelete: () => _delete(context, budget),
                     ),
@@ -206,11 +209,13 @@ class _BudgetListScreenState extends State<BudgetListScreen> {
 class _BudgetTile extends StatelessWidget {
   const _BudgetTile({
     required this.budget,
+    required this.hidden,
     required this.onEdit,
     required this.onDelete,
   });
 
   final BudgetModel budget;
+  final bool hidden;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -256,11 +261,18 @@ class _BudgetTile extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '${formatRupiah(budget.spent)} dari '
-              '${formatRupiah(budget.amountLimit)} '
-              '(${budget.percentage.toStringAsFixed(0)}%)',
+              hidden
+                  ? '$hiddenBalance dari $hiddenBalance '
+                        '(${budget.percentage.toStringAsFixed(0)}%)'
+                  : '${formatRupiah(budget.spent)} dari '
+                        '${formatRupiah(budget.amountLimit)} '
+                        '(${budget.percentage.toStringAsFixed(0)}%)',
             ),
-            Text('Sisa: ${formatRupiah(budget.remaining)}'),
+            Text(
+              hidden
+                  ? 'Sisa: $hiddenBalance'
+                  : 'Sisa: ${formatRupiah(budget.remaining)}',
+            ),
             Text(
               budget.status,
               style: TextStyle(color: color, fontWeight: FontWeight.bold),

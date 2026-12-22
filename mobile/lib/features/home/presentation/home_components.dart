@@ -167,10 +167,12 @@ class BudgetProgressList extends StatelessWidget {
   const BudgetProgressList({
     super.key,
     required this.budgets,
+    required this.hidden,
     required this.onTap,
   });
 
   final List<HomeBudget> budgets;
+  final bool hidden;
   final VoidCallback onTap;
 
   @override
@@ -231,9 +233,11 @@ class BudgetProgressList extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${formatRupiah(budget.spent)} dari '
-                          '${formatRupiah(budget.amountLimit)} '
-                          '(${budget.percentage.toStringAsFixed(0)}%)',
+                          hidden
+                              ? '$hiddenBalance dari $hiddenBalance '
+                              : '${formatRupiah(budget.spent)} dari '
+                                    '${formatRupiah(budget.amountLimit)} '
+                                    '(${budget.percentage.toStringAsFixed(0)}%)',
                         ),
                         Text(
                           budget.status,

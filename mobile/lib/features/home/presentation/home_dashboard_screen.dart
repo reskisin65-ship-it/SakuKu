@@ -8,6 +8,7 @@ import '../../wallet/presentation/wallet_list_screen.dart';
 import '../../wallet/presentation/wallet_transfer_screen.dart';
 import '../../transactions/data/offline_sync_service.dart';
 import '../../transactions/presentation/pending_transactions_screen.dart';
+import '../../security/data/balance_visibility_controller.dart';
 import '../data/home_controller.dart';
 import '../data/home_models.dart';
 import 'home_components.dart';
@@ -21,7 +22,6 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   late DateTime _period;
-  bool _hideBalance = false;
 
   @override
   void initState() {
@@ -83,6 +83,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     HomeController controller,
   ) {
     final pendingCount = context.watch<OfflineSyncService>().pendingCount;
+    final visibility = context.watch<BalanceVisibilityController>();
     return [
       Text(
         'Halo, ${data.user.name}',
@@ -113,8 +114,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       const SizedBox(height: 12),
       BalanceCard(
         balance: data.totalBalance,
-        hidden: _hideBalance,
-        onToggle: () => setState(() => _hideBalance = !_hideBalance),
+        hidden: visibility.hidden,
+        onToggle: visibility.toggle,
       ),
       const SizedBox(height: 12),
       Row(
@@ -191,6 +192,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       const SizedBox(height: 12),
       BudgetProgressList(
         budgets: data.budgets,
+        hidden: visibility.hidden,
         onTap: () => _push(context, const BudgetListScreen()),
       ),
       const SizedBox(height: 12),
@@ -223,7 +225,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
               leading: const Icon(Icons.account_balance_wallet),
               title: Text(wallet.name),
               subtitle: Text(wallet.type),
-              trailing: Text(formatRupiah(wallet.balance)),
+              trailing: Text(
+                visibility.hidden
+                    ? hiddenBalance
+                    : formatRupiah(wallet.balance),
+              ),
               onTap: () => _push(context, const WalletListScreen()),
             ),
           ),

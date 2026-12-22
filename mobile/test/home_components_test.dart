@@ -58,6 +58,7 @@ void main() {
                 status: 'peringatan',
               ),
             ],
+            hidden: false,
             onTap: () {},
           ),
         ),
@@ -71,7 +72,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: BudgetProgressList(budgets: const [], onTap: () {}),
+          body: BudgetProgressList(
+            budgets: const [],
+            hidden: false,
+            onTap: () {},
+          ),
         ),
       ),
     );
