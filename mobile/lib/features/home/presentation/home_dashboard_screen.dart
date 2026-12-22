@@ -191,7 +191,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       ),
       const SizedBox(height: 12),
       Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
             child: _SummaryTile(
