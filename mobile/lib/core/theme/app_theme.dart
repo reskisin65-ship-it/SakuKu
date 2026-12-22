@@ -28,10 +28,11 @@ abstract final class AppPalette {
 }
 
 abstract final class AppRadius {
-  static const small = 14.0;
+  static const small = 12.0;
   static const medium = 20.0;
   static const large = 28.0;
-  static const extraLarge = 32.0;
+  static const xLarge = 32.0;
+  static const extraLarge = 36.0;
 }
 
 class AppTheme {
@@ -68,7 +69,7 @@ class AppTheme {
     final baseTextTheme = ThemeData.light().textTheme.apply(
       bodyColor: AppPalette.ink,
       displayColor: AppPalette.ink,
-      fontFamily: 'Roboto',
+      fontFamily: 'Plus Jakarta Sans',
     );
 
     return ThemeData(
@@ -76,28 +77,88 @@ class AppTheme {
       useMaterial3: true,
       scaffoldBackgroundColor: AppPalette.canvas,
       textTheme: baseTextTheme.copyWith(
+        displayLarge: baseTextTheme.displayLarge?.copyWith(
+          fontFamily: 'Rubik',
+          fontSize: 44,
+          height: 48 / 44,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.75,
+        ),
+        displayMedium: baseTextTheme.displayMedium?.copyWith(
+          fontFamily: 'Rubik',
+          fontSize: 36,
+          height: 40 / 36,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
+        ),
+        displaySmall: baseTextTheme.displaySmall?.copyWith(
+          fontFamily: 'Rubik',
+          fontSize: 28,
+          height: 32 / 28,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.25,
+        ),
         headlineLarge: baseTextTheme.headlineLarge?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.8,
+          fontFamily: 'Rubik',
+          fontSize: 26,
+          height: 32 / 26,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.25,
         ),
         headlineMedium: baseTextTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.6,
+          fontFamily: 'Rubik',
+          fontSize: 20,
+          height: 26 / 20,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.15,
         ),
         headlineSmall: baseTextTheme.headlineSmall?.copyWith(
+          fontFamily: 'Rubik',
+          fontSize: 18,
+          height: 24 / 18,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.3,
+          letterSpacing: 0,
         ),
         titleLarge: baseTextTheme.titleLarge?.copyWith(
+          fontSize: 17,
+          height: 22 / 17,
           fontWeight: FontWeight.w700,
-          letterSpacing: -0.2,
         ),
         titleMedium: baseTextTheme.titleMedium?.copyWith(
+          fontSize: 15,
+          height: 20 / 15,
+          fontWeight: FontWeight.w600,
+        ),
+        bodyLarge: baseTextTheme.bodyLarge?.copyWith(
+          fontSize: 15,
+          height: 22 / 15,
+          fontWeight: FontWeight.w500,
+        ),
+        bodyMedium: baseTextTheme.bodyMedium?.copyWith(
+          fontSize: 14,
+          height: 20 / 14,
+          fontWeight: FontWeight.w500,
+        ),
+        bodySmall: baseTextTheme.bodySmall?.copyWith(
+          color: AppPalette.muted,
+          fontSize: 12,
+          height: 16 / 12,
+          fontWeight: FontWeight.w500,
+        ),
+        labelLarge: baseTextTheme.labelLarge?.copyWith(
+          fontSize: 14,
+          height: 18 / 14,
           fontWeight: FontWeight.w700,
         ),
-        bodySmall: baseTextTheme.bodySmall?.copyWith(color: AppPalette.muted),
-        labelLarge: baseTextTheme.labelLarge?.copyWith(
+        labelMedium: baseTextTheme.labelMedium?.copyWith(
+          fontSize: 12,
+          height: 16 / 12,
           fontWeight: FontWeight.w700,
+        ),
+        labelSmall: baseTextTheme.labelSmall?.copyWith(
+          fontSize: 12,
+          height: 14 / 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
       appBarTheme: const AppBarTheme(
@@ -108,19 +169,20 @@ class AppTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: AppPalette.ink,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.4,
+          fontSize: 20,
+          height: 26 / 20,
+          fontFamily: 'Rubik',
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.15,
         ),
       ),
       cardTheme: CardThemeData(
         color: AppPalette.surface,
-        elevation: 1.5,
+        elevation: 0,
         margin: const EdgeInsets.only(bottom: 10),
-        shadowColor: AppPalette.ink.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.large),
-          side: const BorderSide(color: Colors.white, width: 1),
+          borderRadius: BorderRadius.circular(AppRadius.xLarge),
+          side: const BorderSide(color: AppPalette.border, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -161,7 +223,10 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           backgroundColor: AppPalette.darkInk,
           foregroundColor: Colors.white,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: 'Plus Jakarta Sans',
+            fontWeight: FontWeight.w700,
+          ),
           shape: const StadiumBorder(),
         ),
       ),

@@ -15,19 +15,17 @@ class BalanceCard extends StatelessWidget {
     required this.hidden,
     required this.onToggle,
     required this.walletCount,
-    required this.onAdd,
   });
 
   final double balance;
   final bool hidden;
   final VoidCallback onToggle;
   final int walletCount;
-  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppPalette.pinkBlock,
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
@@ -75,8 +73,12 @@ class BalanceCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             hidden ? hiddenBalance : formatRupiah(balance),
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(color: AppPalette.ink, fontWeight: FontWeight.w800),
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(
+              fontSize: 32,
+              height: 36 / 32,
+              letterSpacing: -0.5,
+              color: AppPalette.ink,
+            ),
           ),
           const SizedBox(height: 14),
           Row(
@@ -99,19 +101,6 @@ class BalanceCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              TextButton.icon(
-                onPressed: onAdd,
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Catat'),
-                style: TextButton.styleFrom(
-                  backgroundColor: AppPalette.darkInk,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                ),
-              ),
             ],
           ),
         ],
@@ -356,7 +345,7 @@ class RecentTransactionsList extends StatelessWidget {
       return const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FinanceSectionHeading(title: 'Transaksi terakhir'),
+          FinanceSectionHeading(title: 'Transaksi Terakhir'),
           SizedBox(height: 10),
           Card(
             child: FinanceEmptyState(
@@ -368,60 +357,40 @@ class RecentTransactionsList extends StatelessWidget {
       );
     }
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Transaksi terakhir',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            ...transactions.take(5).map((transaction) {
-              final isIncome = transaction.type == 'pendapatan';
-              final isTransfer = transaction.type.startsWith('transfer_');
-              final color = isIncome
-                  ? AppPalette.mintInk
-                  : isTransfer
-                  ? AppPalette.primary
-                  : AppPalette.roseInk;
-              final icon = isTransfer
-                  ? Icons.swap_horiz
-                  : financeCategoryIcon(
-                      transaction.categoryName ?? transaction.type,
-                    );
-              final backgroundColor = isIncome
-                  ? AppPalette.mint
-                  : isTransfer
-                  ? AppPalette.lavender
-                  : AppPalette.peach;
-
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: FinanceIconBadge(
-                  icon: icon,
-                  backgroundColor: backgroundColor,
-                  foregroundColor: color,
-                ),
-                title: Text(
-                  transaction.categoryName ??
-                      (isTransfer ? 'Transfer' : transaction.type),
-                ),
-                subtitle: Text(
-                  '${transaction.walletName} · '
-                  '${_shortDate(transaction.transactionDate)}',
-                ),
-                trailing: Text(
-                  hidden ? hiddenBalance : formatRupiah(transaction.amount),
-                  style: TextStyle(color: color),
-                ),
-              );
-            }),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FinanceSectionHeading(
+          title: 'Transaksi Terakhir',
+          trailing: Text(
+            'Semua',
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: AppPalette.primary),
+          ),
         ),
-      ),
+        const SizedBox(height: 10),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                for (
+                  var index = 0;
+                  index < transactions.length && index < 3;
+                  index++
+                ) ...[
+                  if (index > 0) ...[const Divider(height: 16)],
+                  _RecentTransactionTile(
+                    transaction: transactions[index],
+                    hidden: hidden,
+                    shortDate: _shortDate(transactions[index].transactionDate),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -433,6 +402,63 @@ class RecentTransactionsList extends StatelessWidget {
     return '${date.day.toString().padLeft(2, '0')}/'
         '${date.month.toString().padLeft(2, '0')}/'
         '${date.year}';
+  }
+}
+
+class _RecentTransactionTile extends StatelessWidget {
+  const _RecentTransactionTile({
+    required this.transaction,
+    required this.hidden,
+    required this.shortDate,
+  });
+
+  final HomeTransaction transaction;
+  final bool hidden;
+  final String shortDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncome = transaction.type == 'pendapatan';
+    final isTransfer = transaction.type.startsWith('transfer_');
+    final color = isIncome
+        ? AppPalette.mintInk
+        : isTransfer
+        ? AppPalette.ink
+        : AppPalette.roseInk;
+    final icon = isTransfer
+        ? Icons.swap_horiz
+        : financeCategoryIcon(transaction.categoryName ?? transaction.type);
+    final backgroundColor = isIncome
+        ? AppPalette.lavender
+        : isTransfer
+        ? AppPalette.tealBlock
+        : AppPalette.orangeBlock;
+    final amountPrefix = isIncome
+        ? '+'
+        : isTransfer
+        ? ''
+        : '-';
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: FinanceIconBadge(
+        icon: icon,
+        backgroundColor: backgroundColor,
+        foregroundColor: isTransfer ? Colors.white : AppPalette.ink,
+      ),
+      title: Text(
+        transaction.note ??
+            transaction.categoryName ??
+            (isTransfer ? 'Transfer' : transaction.type),
+      ),
+      subtitle: Text('${transaction.walletName} · $shortDate'),
+      trailing: Text(
+        hidden
+            ? hiddenBalance
+            : '$amountPrefix${formatRupiah(transaction.amount)}',
+        style: TextStyle(color: color, fontWeight: FontWeight.w700),
+      ),
+    );
   }
 }
 

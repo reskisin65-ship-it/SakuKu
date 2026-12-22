@@ -50,8 +50,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Rp 800'), findsNothing);
-    expect(find.textContaining('Rp ••••••'), findsNWidgets(2));
+    expect(find.text('Rp800'), findsNothing);
+    expect(find.textContaining('Rp••••••'), findsNWidgets(2));
 
     await tester.pumpWidget(
       const MaterialApp(
@@ -121,7 +121,7 @@ void main() {
                 type: 'pengeluaran',
                 amount: 500,
                 transactionDate: '2026-12-21T10:00:00+07:00',
-                note: null,
+                note: 'Makan Siang',
                 walletName: 'Tunai',
                 categoryName: 'Makan',
               ),
@@ -131,8 +131,9 @@ void main() {
       ),
     );
 
-    expect(find.text('Makan'), findsOneWidget);
+    expect(find.text('Makan Siang'), findsOneWidget);
     expect(find.text('Tunai · 21/12/2026'), findsOneWidget);
+    expect(find.text('-Rp500'), findsOneWidget);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -155,8 +156,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Rp 500'), findsNothing);
-    expect(find.text('Rp ••••••'), findsOneWidget);
+    expect(find.text('Rp500'), findsNothing);
+    expect(find.text('Rp••••••'), findsOneWidget);
 
     await tester.pumpWidget(
       const MaterialApp(

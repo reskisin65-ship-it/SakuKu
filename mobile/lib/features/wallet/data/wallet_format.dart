@@ -1,4 +1,4 @@
-const hiddenBalance = 'Rp ••••••';
+const hiddenBalance = 'Rp••••••';
 
 String formatRupiah(double value) {
   final digits = value.round().toString();
@@ -10,5 +10,5 @@ String formatRupiah(double value) {
       buffer.write('.');
     }
   }
-  return 'Rp $buffer';
+  return 'Rp$buffer';
 }

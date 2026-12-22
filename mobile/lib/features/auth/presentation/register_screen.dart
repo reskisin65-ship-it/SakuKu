@@ -19,6 +19,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
+  bool _hidePassword = true;
+  bool _hideConfirmation = true;
 
   @override
   void dispose() {
@@ -34,44 +36,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Consumer<AuthController>(
       builder: (context, auth, _) {
         return Scaffold(
-          appBar: AppBar(
-            backgroundColor: Colors.transparent,
-            title: Row(
-              children: [
-                const FinanceIconBadge(
-                  icon: Icons.account_balance_wallet_rounded,
-                  size: 34,
-                  iconSize: 19,
-                ),
-                const SizedBox(width: 8),
-                Text('SakuKu', style: Theme.of(context).textTheme.titleLarge),
-              ],
-            ),
-          ),
+          backgroundColor: AppPalette.canvas,
           body: SafeArea(
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: AppTheme.backgroundGradient),
+            child: SingleChildScrollView(
               child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Column(
-                      children: [
-                        const FinanceIllustration(icon: Icons.savings_outlined),
-                        Text(
-                          'Buat akun',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Mulai kelola pemasukan dan pengeluaranmu.',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: AppPalette.muted),
-                        ),
-                        const SizedBox(height: 20),
-                        Card(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const FinanceBrandHeader(
+                        title: 'Buat akun baru',
+                        subtitle: 'Mulai catat dompet dan anggaran harianmu.',
+                        backgroundColor: AppPalette.tealBlock,
+                        foregroundColor: Colors.white,
+                        showBackButton: true,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                        child: Card(
                           child: Padding(
                             padding: const EdgeInsets.all(20),
                             child: Form(
@@ -82,7 +65,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   TextFormField(
                                     controller: _nameController,
                                     decoration: const InputDecoration(
-                                      labelText: 'Nama',
+                                      labelText: 'Nama Lengkap',
                                       prefixIcon: Icon(Icons.person_outline),
                                     ),
                                     validator: AuthValidators.name,
@@ -100,23 +83,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   const SizedBox(height: 12),
                                   TextFormField(
                                     controller: _passwordController,
-                                    decoration: const InputDecoration(
+                                    decoration: InputDecoration(
                                       labelText: 'Kata sandi',
                                       prefixIcon: Icon(Icons.lock_outline),
+                                      suffixIcon: IconButton(
+                                        tooltip: _hidePassword
+                                            ? 'Tampilkan kata sandi'
+                                            : 'Sembunyikan kata sandi',
+                                        onPressed: () => setState(
+                                          () => _hidePassword = !_hidePassword,
+                                        ),
+                                        icon: Icon(
+                                          _hidePassword
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                        ),
+                                      ),
                                     ),
-                                    obscureText: true,
+                                    obscureText: _hidePassword,
                                     validator: AuthValidators.password,
                                   ),
                                   const SizedBox(height: 12),
                                   TextFormField(
                                     controller: _confirmController,
-                                    decoration: const InputDecoration(
+                                    decoration: InputDecoration(
                                       labelText: 'Konfirmasi kata sandi',
                                       prefixIcon: Icon(
                                         Icons.verified_user_outlined,
                                       ),
+                                      suffixIcon: IconButton(
+                                        tooltip: _hideConfirmation
+                                            ? 'Tampilkan kata sandi'
+                                            : 'Sembunyikan kata sandi',
+                                        onPressed: () => setState(
+                                          () => _hideConfirmation =
+                                              !_hideConfirmation,
+                                        ),
+                                        icon: Icon(
+                                          _hideConfirmation
+                                              ? Icons.visibility_outlined
+                                              : Icons.visibility_off_outlined,
+                                        ),
+                                      ),
                                     ),
-                                    obscureText: true,
+                                    obscureText: _hideConfirmation,
                                     validator: (value) =>
                                         AuthValidators.confirmPassword(
                                           value,
@@ -164,8 +174,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),

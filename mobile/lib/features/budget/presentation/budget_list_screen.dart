@@ -38,9 +38,43 @@ class _BudgetListScreenState extends State<BudgetListScreen> {
     return Consumer<BudgetController>(
       builder: (context, controller, _) {
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Anggaran'),
+          appBar: FinanceAppBar(
+            title: 'Anggaran',
             actions: [
+              Container(
+                margin: const EdgeInsets.only(right: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+                  border: Border.all(color: AppPalette.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Bulan sebelumnya',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: controller.loading
+                          ? null
+                          : () => _changePeriod(controller, -1),
+                      icon: const Icon(Icons.chevron_left_rounded, size: 18),
+                    ),
+                    Text(
+                      '${_monthName(_month)} $_year',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    IconButton(
+                      tooltip: 'Bulan berikutnya',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: controller.loading
+                          ? null
+                          : () => _changePeriod(controller, 1),
+                      icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                    ),
+                  ],
+                ),
+              ),
               IconButton(
                 tooltip: 'Muat ulang',
                 onPressed: controller.loading
@@ -54,45 +88,8 @@ class _BudgetListScreenState extends State<BudgetListScreen> {
             onRefresh: () => controller.load(_month, _year),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: AppPalette.border),
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Bulan sebelumnya',
-                        onPressed: controller.loading
-                            ? null
-                            : () => _changePeriod(controller, -1),
-                        icon: const Icon(Icons.chevron_left),
-                      ),
-                      Expanded(
-                        child: Text(
-                          '${_monthName(_month)} $_year',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Bulan berikutnya',
-                        onPressed: controller.loading
-                            ? null
-                            : () => _changePeriod(controller, 1),
-                        icon: const Icon(Icons.chevron_right),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
                 if (controller.budgets.isNotEmpty)
                   _BudgetOverviewCard(
                     budgets: controller.budgets,
@@ -230,7 +227,7 @@ class _BudgetOverviewCard extends StatelessWidget {
     );
     final percentage = limit <= 0 ? 0.0 : spent / limit * 100;
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppPalette.lavender,
         borderRadius: BorderRadius.circular(AppRadius.extraLarge),
@@ -248,8 +245,11 @@ class _BudgetOverviewCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   hidden ? hiddenBalance : formatRupiah(spent),
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontSize: 28,
+                    height: 32 / 28,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 Text(
                   'dari batas ${hidden ? hiddenBalance : formatRupiah(limit)}',
@@ -270,7 +270,7 @@ class _BudgetOverviewCard extends StatelessWidget {
               children: [
                 Text(
                   '${percentage.toStringAsFixed(0)}%',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 Text('Terpakai', style: Theme.of(context).textTheme.labelSmall),
               ],
@@ -298,22 +298,17 @@ class _BudgetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visual = budgetStatusVisual(budget.status);
-    final color = budgetStatusColor(visual, Theme.of(context).colorScheme);
-    final icon = financeCategoryIcon(budget.categoryName);
-    final badgeColor = switch (visual) {
-      BudgetStatusVisual.safe => AppPalette.mint,
-      BudgetStatusVisual.warning => AppPalette.peach,
-      BudgetStatusVisual.exceeded => AppPalette.rose,
-    };
-    final badgeInk = switch (visual) {
-      BudgetStatusVisual.safe => AppPalette.mintInk,
-      BudgetStatusVisual.warning => AppPalette.peachInk,
+    final color = switch (visual) {
+      BudgetStatusVisual.safe => AppPalette.tealBlock,
+      BudgetStatusVisual.warning => AppPalette.orangeBlock,
       BudgetStatusVisual.exceeded => AppPalette.roseInk,
     };
+    final icon = financeCategoryIcon(budget.categoryName);
+    final badgeColor = financeCategoryColor(budget.categoryName);
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -322,7 +317,8 @@ class _BudgetTile extends StatelessWidget {
                 FinanceIconBadge(
                   icon: icon,
                   backgroundColor: badgeColor,
-                  foregroundColor: badgeInk,
+                  foregroundColor: AppPalette.ink,
+                  size: 44,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -360,7 +356,7 @@ class _BudgetTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            SegmentedProgressBar(
+            BudgetProgressSegments(
               value: budget.percentage.clamp(0, 100) / 100,
               color: color,
             ),
@@ -369,8 +365,13 @@ class _BudgetTile extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${budget.percentage.toStringAsFixed(0)}% terpakai',
-                    style: TextStyle(color: color, fontWeight: FontWeight.w700),
+                    '${budget.percentage.toStringAsFixed(0)}%',
+                    style: TextStyle(
+                      color: visual == BudgetStatusVisual.exceeded
+                          ? AppPalette.roseInk
+                          : AppPalette.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 Text(
@@ -378,7 +379,11 @@ class _BudgetTile extends StatelessWidget {
                       ? 'Sisa $hiddenBalance'
                       : 'Sisa ${formatRupiah(budget.remaining)}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppPalette.ink,
+                    color: visual == BudgetStatusVisual.warning
+                        ? AppPalette.peachInk
+                        : visual == BudgetStatusVisual.exceeded
+                        ? AppPalette.roseInk
+                        : AppPalette.ink,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

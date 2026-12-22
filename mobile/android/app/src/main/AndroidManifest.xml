@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <application
-        android:label="sakuku"
+        android:label="SakuKu"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

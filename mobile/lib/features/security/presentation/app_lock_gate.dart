@@ -42,85 +42,88 @@ class _AppLockScreen extends StatefulWidget {
 }
 
 class _AppLockScreenState extends State<_AppLockScreen> {
-  final _controller = TextEditingController();
+  String _pin = '';
   String? _message;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppPalette.canvas,
       body: SafeArea(
-        child: DecoratedBox(
-          decoration: BoxDecoration(gradient: AppTheme.backgroundGradient),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Card(
-                  child: Padding(
+        child: Column(
+          children: [
+            ClipPath(
+              clipper: FinanceWaveClipper(),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+                color: AppPalette.lavender,
+                child: Column(
+                  children: [
+                    const FinanceIconBadge(
+                      icon: Icons.shield_outlined,
+                      backgroundColor: AppPalette.darkInk,
+                      foregroundColor: Colors.white,
+                      size: 64,
+                      iconSize: 30,
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Masukkan PIN',
+                      style: Theme.of(context).textTheme.headlineLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Buka kunci SakuKu untuk melanjutkan',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       children: [
-                        const FinanceIconBadge(
-                          icon: Icons.shield_outlined,
-                          size: 76,
-                          iconSize: 40,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'SakuKu terkunci',
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Masukkan PIN untuk melindungi keuanganmu.',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: AppPalette.muted),
-                        ),
-                        const SizedBox(height: 22),
-                        TextField(
-                          controller: _controller,
-                          obscureText: true,
-                          maxLength: 6,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'PIN 6 digit',
-                            prefixIcon: Icon(Icons.pin_outlined),
-                          ),
-                          onSubmitted: (_) => _verifyPin(),
-                        ),
-                        if (_message != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(
-                              _message!,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
+                        FinancePinDots(filledCount: _pin.length),
+                        if (_message != null) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            _message!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
                             ),
                           ),
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: _verifyPin,
-                          child: const Text('Buka kunci'),
+                        ],
+                        const SizedBox(height: 20),
+                        FinancePinKeypad(
+                          onDigit: _appendDigit,
+                          onBackspace: _removeDigit,
+                          leadingAction:
+                              widget.appLock.biometricEnabled &&
+                                  widget.appLock.biometricAvailable
+                              ? IconButton(
+                                  tooltip: 'Gunakan biometrik',
+                                  onPressed: _authenticateBiometric,
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: AppPalette.tealBlock,
+                                    foregroundColor: Colors.white,
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  icon: const Icon(Icons.fingerprint_rounded),
+                                )
+                              : const SizedBox.shrink(),
                         ),
-                        if (widget.appLock.biometricEnabled &&
-                            widget.appLock.biometricAvailable)
-                          TextButton.icon(
-                            onPressed: _authenticateBiometric,
-                            icon: const Icon(Icons.fingerprint),
-                            label: const Text('Gunakan biometrik'),
-                          ),
+                        const SizedBox(height: 12),
                         TextButton(
                           onPressed: _forgotPin,
-                          child: const Text('Lupa PIN? Logout dan login ulang'),
+                          child: const Text('Lupa PIN? Keluar dan masuk lagi'),
                         ),
                       ],
                     ),
@@ -128,18 +131,43 @@ class _AppLockScreenState extends State<_AppLockScreen> {
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Future<void> _verifyPin() async {
-    final result = await widget.appLock.verifyPin(_controller.text);
+  void _appendDigit(String digit) {
+    if (_pin.length == 6) {
+      return;
+    }
+    final value = '$_pin$digit';
+    setState(() {
+      _pin = value;
+      _message = null;
+    });
+    if (value.length == 6) {
+      _verifyPin(value);
+    }
+  }
+
+  void _removeDigit() {
+    if (_pin.isEmpty) {
+      return;
+    }
+    setState(() {
+      _pin = _pin.substring(0, _pin.length - 1);
+      _message = null;
+    });
+  }
+
+  Future<void> _verifyPin(String pin) async {
+    final result = await widget.appLock.verifyPin(pin);
     if (!mounted) {
       return;
     }
     setState(() {
+      _pin = '';
       _message = switch (result) {
         PinVerificationResult.success => null,
         PinVerificationResult.invalid => 'PIN salah.',
@@ -147,9 +175,6 @@ class _AppLockScreenState extends State<_AppLockScreen> {
           'Terlalu banyak percobaan. Tunggu sebelum mencoba lagi.',
       };
     });
-    if (result != PinVerificationResult.success) {
-      _controller.clear();
-    }
   }
 
   Future<void> _authenticateBiometric() async {

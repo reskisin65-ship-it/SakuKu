@@ -16,7 +16,7 @@ class SettingsScreen extends StatelessWidget {
     return Consumer2<AuthController, NotificationService>(
       builder: (context, auth, notifications, _) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Pengaturan')),
+          appBar: const FinanceAppBar(title: 'Pengaturan'),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
@@ -99,20 +99,15 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 22),
               const FinanceSectionHeading(title: 'Pencatatan otomatis'),
               const SizedBox(height: 10),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  child: const NotificationListenerSettings(),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: const NotificationListenerSettings(),
               ),
               const SizedBox(height: 20),
               OutlinedButton.icon(
                 onPressed: auth.loading ? null : () => auth.logout(),
                 icon: const Icon(Icons.logout_rounded),
-                label: const Text('Keluar'),
+                label: const Text('Keluar Akun'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppPalette.roseInk,
                   backgroundColor: AppPalette.rose,

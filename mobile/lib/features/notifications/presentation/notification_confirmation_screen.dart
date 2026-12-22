@@ -81,14 +81,13 @@ class _NotificationConfirmationScreenState
             _transactionType == 'transfer' &&
             widget.candidate.adminFeeAmount > 0;
         return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              _transactionType == 'transfer'
-                  ? 'Konfirmasi transfer'
-                  : _transactionType == 'pendapatan'
-                  ? 'Konfirmasi pemasukan'
-                  : 'Konfirmasi pengeluaran',
-            ),
+          appBar: FinanceAppBar(
+            showBackButton: true,
+            title: _transactionType == 'transfer'
+                ? 'Konfirmasi transfer'
+                : _transactionType == 'pendapatan'
+                ? 'Konfirmasi pemasukan'
+                : 'Konfirmasi pengeluaran',
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -155,7 +154,7 @@ class _NotificationConfirmationScreenState
                         ],
                         decoration: const InputDecoration(
                           labelText: 'Nominal',
-                          prefixText: 'Rp ',
+                          prefixText: 'Rp',
                         ),
                         validator: (value) {
                           final amount = _parseAmount(value);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
 import '../../security/data/balance_visibility_controller.dart';
 import '../../wallet/data/wallet_format.dart';
@@ -30,7 +31,10 @@ class _PendingTransactionsScreenState extends State<PendingTransactionsScreen> {
     return Consumer<OfflineSyncService>(
       builder: (context, sync, _) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Antrean transaksi')),
+          appBar: const FinanceAppBar(
+            title: 'Transaksi Offline',
+            showBackButton: true,
+          ),
           body: sync.items.isEmpty
               ? const Center(
                   child: FinanceEmptyState(
@@ -39,19 +43,43 @@ class _PendingTransactionsScreenState extends State<PendingTransactionsScreen> {
                   ),
                 )
               : ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   children: [
-                    Text(
-                      '${sync.pendingCount} transaksi menunggu sinkronisasi',
-                      style: Theme.of(context).textTheme.titleMedium,
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: AppPalette.orangeBlock,
+                        borderRadius: BorderRadius.circular(AppRadius.xLarge),
+                      ),
+                      child: Row(
+                        children: [
+                          const FinanceIconBadge(
+                            icon: Icons.cloud_off_outlined,
+                            backgroundColor: AppPalette.darkInk,
+                            foregroundColor: Colors.white,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${sync.pendingCount} Transaksi Tertunda',
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Akan otomatis terkirim saat internet tersambung.',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: AppPalette.ink),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      onPressed: sync.retryRejected,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Coba lagi semua'),
-                    ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
                     ...sync.items.map(
                       (item) => _PendingTransactionTile(
                         item: item,
@@ -61,6 +89,21 @@ class _PendingTransactionsScreenState extends State<PendingTransactionsScreen> {
                       ),
                     ),
                   ],
+                ),
+          bottomNavigationBar: sync.items.isEmpty
+              ? null
+              : SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: sync.retryRejected,
+                        icon: const Icon(Icons.sync_rounded),
+                        label: const Text('Sinkronkan Sekarang'),
+                      ),
+                    ),
+                  ),
                 ),
         );
       },
@@ -112,25 +155,74 @@ class _PendingTransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final rejected = item.status == 'rejected';
     final amount = item.payload['amount'];
+    final transactionType = item.payload['type'] as String? ?? '';
+    final note = item.payload['note'] as String? ?? '';
+    final isIncome = transactionType == 'pendapatan';
+    final amountColor = rejected
+        ? AppPalette.roseInk
+        : isIncome
+        ? AppPalette.mintInk
+        : AppPalette.roseInk;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              rejected ? 'Ditolak' : 'Belum tersinkron',
-              style: Theme.of(context).textTheme.titleMedium,
+            Row(
+              children: [
+                FinanceIconBadge(
+                  icon: financeCategoryIcon(
+                    note.isNotEmpty ? note : transactionType,
+                  ),
+                  backgroundColor: isIncome
+                      ? AppPalette.lavender
+                      : AppPalette.pinkBlock,
+                  foregroundColor: AppPalette.ink,
+                  size: 44,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        note.isEmpty ? 'Transaksi Offline' : note,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        '${item.createdAt.day} ${_monthName(item.createdAt.month)} '
+                        '${item.createdAt.year}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (amount is num)
+                  Text(
+                    '${isIncome ? '+' : '-'}${hidden ? hiddenBalance : formatRupiah(amount.toDouble())}',
+                    style: TextStyle(
+                      color: amountColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              hidden
-                  ? 'Jumlah: Rp ••••••'
-                  : amount is num
-                  ? 'Jumlah: ${formatRupiah(amount.toDouble())}'
-                  : 'Jumlah tidak tersedia',
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: rejected ? AppPalette.rose : AppPalette.peach,
+                borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+              ),
+              child: Text(
+                rejected ? 'Gagal Sinkron' : 'Menunggu Sinkron',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: rejected ? AppPalette.roseInk : AppPalette.peachInk,
+                ),
+              ),
             ),
-            Text('Percobaan: ${item.attemptCount}'),
+            if (item.attemptCount > 0) Text('Percobaan: ${item.attemptCount}'),
             if (item.lastError != null)
               Text(
                 item.lastError!,
@@ -155,5 +247,23 @@ class _PendingTransactionTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _monthName(int month) {
+    const names = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    return names[month - 1];
   }
 }
