@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "1015024532947-ttulav35c8ugt29p8tdf52gmh7th78r5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sakuku.sakuku",
+            "certificate_hash": "9cce8c8557e91ad4ebdc3a427cb1d340d157d47e"
+          }
+        },
+        {
           "client_id": "1015024532947-f4l960jt0ar4l5tb5s8i3bf87r7gfrl4.apps.googleusercontent.com",
           "client_type": 3
         }
