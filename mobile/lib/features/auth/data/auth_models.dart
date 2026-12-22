@@ -1,3 +1,4 @@
+import '../../wallet/data/wallet_format.dart';
 class AuthUser {
   AuthUser({
     required this.id,
@@ -15,7 +16,7 @@ class AuthUser {
       name: json['name'] as String,
       email: json['email'] as String,
       photoUrl: json['photo_url'] as String?,
-      currency: json['currency'] as String,
+      currency: activeCurrency = json['currency'] as String,
       role: json['role'] as String,
       isActive: json['is_active'] as bool,
     );

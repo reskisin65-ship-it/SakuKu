@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../category/category_screen.dart'; // BARU
 import '../../notifications/data/notification_service.dart';
+import '../../profile/profile_screen.dart';
 import '../../notifications/presentation/notification_listener_settings.dart';
 import '../../security/presentation/security_settings.dart';
 
@@ -19,10 +20,17 @@ class SettingsScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              ListTile(
+                            ListTile(
                 leading: const Icon(Icons.person),
                 title: Text(auth.user?.name ?? ''),
                 subtitle: Text(auth.user?.email ?? ''),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => ProfileScreen(auth: auth),
+                  ),
+                ),
               ),
               const Divider(),
               // BARU: menu kategori pribadi

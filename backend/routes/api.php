@@ -17,6 +17,8 @@ Route::post('/auth/firebase', [FirebaseAuthController::class, 'login'])
 
 Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/me', [FirebaseAuthController::class, 'me']);
+    Route::put('/me', [FirebaseAuthController::class, 'updateProfile']);
+        Route::post('/me/photo', [FirebaseAuthController::class, 'updatePhoto']);
     Route::post('/auth/logout', [FirebaseAuthController::class, 'logout']);
 
     Route::post('/device-tokens', [DeviceTokenController::class, 'store']);
