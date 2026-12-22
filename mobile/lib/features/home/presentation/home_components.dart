@@ -14,52 +14,105 @@ class BalanceCard extends StatelessWidget {
     required this.balance,
     required this.hidden,
     required this.onToggle,
+    required this.walletCount,
+    required this.onAdd,
   });
 
   final double balance;
   final bool hidden;
   final VoidCallback onToggle;
+  final int walletCount;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
-    return FinanceGradientPanel(
-      child: Row(
-        children: [
-          const FinanceIconBadge(
-            icon: Icons.account_balance_wallet_rounded,
-            backgroundColor: Color(0x33FFFFFF),
-            foregroundColor: Colors.white,
-            size: 48,
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppPalette.pinkBlock,
+        borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.pinkBlock.withValues(alpha: 0.16),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Total saldo aktif',
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: Colors.white.withValues(alpha: 0.82)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const FinanceIconBadge(
+                icon: Icons.account_balance_wallet_rounded,
+                backgroundColor: AppPalette.darkInk,
+                foregroundColor: Colors.white,
+                size: 36,
+                iconSize: 20,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Total Saldo Aktif',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: AppPalette.ink),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  hidden ? hiddenBalance : formatRupiah(balance),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
+              ),
+              IconButton(
+                tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
+                onPressed: onToggle,
+                color: AppPalette.ink,
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  minimumSize: const Size(40, 40),
+                  padding: EdgeInsets.zero,
+                ),
+                icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            hidden ? hiddenBalance : formatRupiah(balance),
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(color: AppPalette.ink, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '$walletCount Dompet Terhubung',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppPalette.ink,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: hidden ? 'Tampilkan saldo' : 'Sembunyikan saldo',
-            onPressed: onToggle,
-            color: Colors.white,
-            style: IconButton.styleFrom(
-              backgroundColor: const Color(0x33FFFFFF),
-            ),
-            icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Catat'),
+                style: TextButton.styleFrom(
+                  backgroundColor: AppPalette.darkInk,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

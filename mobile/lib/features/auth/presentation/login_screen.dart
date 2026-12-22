@@ -32,16 +32,22 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (context, auth, _) {
         return Scaffold(
           appBar: AppBar(
-            backgroundColor: Colors.transparent,
+            backgroundColor: AppPalette.pinkBlock,
             title: Row(
               children: [
                 const FinanceIconBadge(
                   icon: Icons.account_balance_wallet_rounded,
+                  backgroundColor: AppPalette.darkInk,
+                  foregroundColor: Colors.white,
                   size: 34,
                   iconSize: 19,
                 ),
                 const SizedBox(width: 8),
-                Text('SakuKu', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  'SakuKu',
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(color: AppPalette.ink),
+                ),
               ],
             ),
           ),
@@ -57,14 +63,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const FinanceIllustration(),
                         Text(
-                          'Selamat datang',
-                          textAlign: TextAlign.center,
+                          'Kelola uangmu lebih santai!',
+                          textAlign: TextAlign.left,
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Atur keuanganmu dengan lebih tenang.',
-                          textAlign: TextAlign.center,
+                          'Masuk untuk cek saldo dompet dan anggaran bulan ini.',
+                          textAlign: TextAlign.left,
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: AppPalette.muted),
                         ),

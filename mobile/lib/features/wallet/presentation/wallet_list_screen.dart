@@ -33,7 +33,7 @@ class _WalletListScreenState extends State<WalletListScreen> {
       builder: (context, controller, _) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Dompet'),
+            title: const Text('Dompet Saya'),
             actions: [
               IconButton(
                 tooltip: 'Muat ulang',
@@ -57,6 +57,41 @@ class _WalletListScreenState extends State<WalletListScreen> {
                   balance: controller.totalBalance,
                   hidden: visibility.hidden,
                   onToggle: visibility.toggle,
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: controller.mutating
+                            ? null
+                            : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const WalletTransferScreen(),
+                                ),
+                              ),
+                        icon: const Icon(Icons.swap_horiz),
+                        label: const Text('Transfer'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppPalette.darkInk,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: controller.mutating
+                            ? null
+                            : () => _openForm(context, null),
+                        icon: const Icon(Icons.add_circle_outline),
+                        label: const Text('Tambah Dompet'),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppPalette.ink,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 18),
                 FinanceSectionHeading(
@@ -100,14 +135,15 @@ class _WalletListScreenState extends State<WalletListScreen> {
                     ),
                   )
                 else
-                  ...controller.wallets.map(
-                    (wallet) => _WalletTile(
-                      wallet: wallet,
+                  ...controller.wallets.asMap().entries.map(
+                    (entry) => _WalletTile(
+                      visualIndex: entry.key,
+                      wallet: entry.value,
                       hidden: visibility.hidden,
-                      onEdit: () => _openForm(context, wallet),
-                      onArchive: () => _archive(context, wallet),
-                      onUnarchive: () => _unarchive(context, wallet),
-                      onDelete: () => _delete(context, wallet),
+                      onEdit: () => _openForm(context, entry.value),
+                      onArchive: () => _archive(context, entry.value),
+                      onUnarchive: () => _unarchive(context, entry.value),
+                      onDelete: () => _delete(context, entry.value),
                     ),
                   ),
                 if (controller.error != null && controller.wallets.isNotEmpty)
@@ -122,31 +158,6 @@ class _WalletListScreenState extends State<WalletListScreen> {
                   ),
               ],
             ),
-          ),
-          floatingActionButton: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FloatingActionButton.extended(
-                heroTag: 'transfer',
-                onPressed: controller.mutating
-                    ? null
-                    : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const WalletTransferScreen(),
-                        ),
-                      ),
-                icon: const Icon(Icons.swap_horiz),
-                label: const Text('Transfer'),
-              ),
-              const SizedBox(height: 12),
-              FloatingActionButton(
-                heroTag: 'add-wallet',
-                onPressed: controller.mutating
-                    ? null
-                    : () => _openForm(context, null),
-                child: const Icon(Icons.add),
-              ),
-            ],
           ),
         );
       },
@@ -232,13 +243,18 @@ class _TotalBalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FinanceGradientPanel(
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppPalette.tealBlock,
+        borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+      ),
       child: Row(
         children: [
           const FinanceIconBadge(
             icon: Icons.account_balance_wallet_rounded,
-            backgroundColor: Color(0x33FFFFFF),
-            foregroundColor: Colors.white,
+            backgroundColor: Colors.white,
+            foregroundColor: AppPalette.tealBlock,
             size: 50,
           ),
           const SizedBox(width: 14),
@@ -247,9 +263,9 @@ class _TotalBalanceCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Total saldo semua dompet',
+                  'Total Saldo Aktif',
                   style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: Colors.white.withValues(alpha: 0.82)),
+                      ?.copyWith(color: Colors.white.withValues(alpha: 0.9)),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -267,7 +283,7 @@ class _TotalBalanceCard extends StatelessWidget {
             onPressed: onToggle,
             color: Colors.white,
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0x33FFFFFF),
+              backgroundColor: Colors.white.withValues(alpha: 0.18),
             ),
             icon: Icon(hidden ? Icons.visibility_off : Icons.visibility),
           ),
@@ -279,6 +295,7 @@ class _TotalBalanceCard extends StatelessWidget {
 
 class _WalletTile extends StatelessWidget {
   const _WalletTile({
+    required this.visualIndex,
     required this.wallet,
     required this.hidden,
     required this.onEdit,
@@ -287,6 +304,7 @@ class _WalletTile extends StatelessWidget {
     required this.onDelete,
   });
 
+  final int visualIndex;
   final WalletModel wallet;
   final bool hidden;
   final VoidCallback onEdit;
@@ -296,30 +314,33 @@ class _WalletTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, background, foreground) = switch (wallet.type) {
-      'bank' => (
+    final (icon, background, foreground) = switch (visualIndex % 4) {
+      0 => (
         Icons.account_balance_rounded,
-        AppPalette.peach,
-        AppPalette.peachInk,
+        AppPalette.orangeBlock,
+        AppPalette.ink,
       ),
-      'e_wallet' => (
-        Icons.phone_android_rounded,
+      1 => (Icons.savings_rounded, AppPalette.tealBlock, Colors.white),
+      2 => (
+        Icons.account_balance_wallet_rounded,
         AppPalette.lavender,
-        AppPalette.primaryDark,
+        AppPalette.ink,
       ),
-      _ => (Icons.payments_outlined, AppPalette.mint, AppPalette.mintInk),
+      _ => (Icons.payments_outlined, AppPalette.pinkBlock, AppPalette.ink),
     };
     return Card(
+      color: background,
       child: ListTile(
         leading: FinanceIconBadge(
           icon: icon,
-          backgroundColor: background,
+          backgroundColor: Colors.white,
           foregroundColor: foreground,
           size: 48,
         ),
         title: Text(
           wallet.name,
-          style: Theme.of(context).textTheme.titleMedium,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: foreground),
         ),
         subtitle: Text(
           '${switch (wallet.type) {
@@ -327,15 +348,19 @@ class _WalletTile extends StatelessWidget {
             'bank' => 'Bank',
             _ => 'Tunai',
           }} · ${wallet.isArchived ? 'Arsip' : 'Aktif'}',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: foreground.withValues(alpha: 0.84)),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               hidden ? hiddenBalance : formatRupiah(wallet.balance),
-              style: Theme.of(context).textTheme.labelLarge,
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: foreground),
             ),
             PopupMenuButton<String>(
+              iconColor: foreground,
               onSelected: (value) {
                 switch (value) {
                   case 'edit':

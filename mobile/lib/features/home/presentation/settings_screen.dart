@@ -20,17 +20,22 @@ class SettingsScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
-              FinanceGradientPanel(
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppPalette.lavender,
+                  borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+                ),
                 child: Row(
                   children: [
                     CircleAvatar(
                       radius: 28,
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppPalette.primary,
+                      backgroundColor: AppPalette.darkInk,
+                      foregroundColor: Colors.white,
                       child: Text(
                         _initials(auth.user?.name),
                         style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(color: AppPalette.primary),
+                            ?.copyWith(color: Colors.white),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -43,7 +48,7 @@ class SettingsScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(color: Colors.white),
+                                ?.copyWith(color: AppPalette.ink),
                           ),
                           const SizedBox(height: 3),
                           Text(
@@ -51,16 +56,14 @@ class SettingsScreen extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.82),
-                                ),
+                                ?.copyWith(color: AppPalette.ink),
                           ),
                         ],
                       ),
                     ),
                     const Icon(
                       Icons.verified_user_outlined,
-                      color: Colors.white,
+                      color: AppPalette.ink,
                     ),
                   ],
                 ),

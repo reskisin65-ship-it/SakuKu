@@ -253,31 +253,107 @@ class FinanceNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return NavigationBar(
-      selectedIndex: selectedIndex,
-      onDestinationSelected: onDestinationSelected,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Home',
+    const destinations = [
+      (Icons.home_outlined, Icons.home_rounded, 'Home', AppPalette.pinkBlock),
+      (
+        Icons.account_balance_wallet_outlined,
+        Icons.account_balance_wallet_rounded,
+        'Dompet',
+        AppPalette.tealBlock,
+      ),
+      (
+        Icons.pie_chart_outline_rounded,
+        Icons.pie_chart_rounded,
+        'Anggaran',
+        AppPalette.orangeBlock,
+      ),
+      (
+        Icons.settings_outlined,
+        Icons.settings_rounded,
+        'Pengaturan',
+        AppPalette.lavender,
+      ),
+    ];
+    return SafeArea(
+      top: false,
+      child: Container(
+        key: const ValueKey('finance-navigation-bar'),
+        height: 58,
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppPalette.darkInk,
+          borderRadius: BorderRadius.circular(36),
+          boxShadow: [
+            BoxShadow(
+              color: AppPalette.ink.withValues(alpha: 0.16),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
-        NavigationDestination(
-          icon: Icon(Icons.account_balance_wallet_outlined),
-          selectedIcon: Icon(Icons.account_balance_wallet),
-          label: 'Dompet',
+        child: Row(
+          children: [
+            for (var index = 0; index < destinations.length; index++)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: selectedIndex == index,
+                  label: 'Navigasi ${destinations[index].$3}',
+                  child: Tooltip(
+                    message: destinations[index].$3,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(30),
+                        onTap: () => onDestinationSelected(index),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 120),
+                          curve: Curves.easeOut,
+                          decoration: BoxDecoration(
+                            color: selectedIndex == index
+                                ? destinations[index].$4
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                selectedIndex == index
+                                    ? destinations[index].$2
+                                    : destinations[index].$1,
+                                size: 19,
+                                color: selectedIndex == index
+                                    ? AppPalette.ink
+                                    : Colors.white70,
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                destinations[index].$3,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: selectedIndex == index
+                                      ? AppPalette.ink
+                                      : Colors.white70,
+                                  fontSize: 10,
+                                  fontWeight: selectedIndex == index
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-        NavigationDestination(
-          icon: Icon(Icons.pie_chart_outline),
-          selectedIcon: Icon(Icons.pie_chart),
-          label: 'Anggaran',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings),
-          label: 'Pengaturan',
-        ),
-      ],
+      ),
     );
   }
 }
@@ -308,7 +384,7 @@ class SegmentedProgressBar extends StatelessWidget {
             child: Container(
               height: height,
               decoration: BoxDecoration(
-                color: AppPalette.lavenderSoft,
+                color: AppPalette.surfaceHigh,
                 borderRadius: BorderRadius.circular(height),
               ),
               clipBehavior: Clip.antiAlias,

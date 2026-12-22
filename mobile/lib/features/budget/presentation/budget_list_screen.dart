@@ -56,61 +56,49 @@ class _BudgetListScreenState extends State<BudgetListScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<int>(
-                            initialValue: _month,
-                            decoration: const InputDecoration(
-                              labelText: 'Bulan',
-                            ),
-                            items: List.generate(
-                              12,
-                              (index) => DropdownMenuItem(
-                                value: index + 1,
-                                child: Text(_monthName(index + 1)),
-                              ),
-                            ),
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() => _month = value);
-                                controller.load(_month, _year);
-                              }
-                            },
-                          ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: AppPalette.border),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Bulan sebelumnya',
+                        onPressed: controller.loading
+                            ? null
+                            : () => _changePeriod(controller, -1),
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${_monthName(_month)} $_year',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelLarge,
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: DropdownButtonFormField<int>(
-                            initialValue: _year,
-                            decoration: const InputDecoration(
-                              labelText: 'Tahun',
-                            ),
-                            items: List.generate(
-                              11,
-                              (index) => DropdownMenuItem(
-                                value: DateTime.now().year - 5 + index,
-                                child: Text(
-                                  '${DateTime.now().year - 5 + index}',
-                                ),
-                              ),
-                            ),
-                            onChanged: (value) {
-                              if (value != null) {
-                                setState(() => _year = value);
-                                controller.load(_month, _year);
-                              }
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      IconButton(
+                        tooltip: 'Bulan berikutnya',
+                        onPressed: controller.loading
+                            ? null
+                            : () => _changePeriod(controller, 1),
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (controller.budgets.isNotEmpty)
+                  _BudgetOverviewCard(
+                    budgets: controller.budgets,
+                    hidden: visibility.hidden,
+                  ),
+                if (controller.budgets.isNotEmpty) const SizedBox(height: 16),
                 if (controller.loading && controller.budgets.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: 80),
@@ -156,6 +144,15 @@ class _BudgetListScreenState extends State<BudgetListScreen> {
         );
       },
     );
+  }
+
+  void _changePeriod(BudgetController controller, int delta) {
+    final period = DateTime(_year, _month + delta);
+    setState(() {
+      _month = period.month;
+      _year = period.year;
+    });
+    controller.load(_month, _year);
   }
 
   void _openEdit(BuildContext context, BudgetModel budget) {
@@ -215,6 +212,73 @@ class _BudgetListScreenState extends State<BudgetListScreen> {
       'Desember',
     ];
     return names[month - 1];
+  }
+}
+
+class _BudgetOverviewCard extends StatelessWidget {
+  const _BudgetOverviewCard({required this.budgets, required this.hidden});
+
+  final List<BudgetModel> budgets;
+  final bool hidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final spent = budgets.fold<double>(0, (total, item) => total + item.spent);
+    final limit = budgets.fold<double>(
+      0,
+      (total, item) => total + item.amountLimit,
+    );
+    final percentage = limit <= 0 ? 0.0 : spent / limit * 100;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppPalette.lavender,
+        borderRadius: BorderRadius.circular(AppRadius.extraLarge),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Total Terpakai',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  hidden ? hiddenBalance : formatRupiah(spent),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  'dari batas ${hidden ? hiddenBalance : formatRupiah(limit)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 76,
+            height: 76,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '${percentage.toStringAsFixed(0)}%',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                Text('Terpakai', style: Theme.of(context).textTheme.labelSmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

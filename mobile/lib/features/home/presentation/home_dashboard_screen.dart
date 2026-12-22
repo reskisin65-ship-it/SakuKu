@@ -42,18 +42,20 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
       builder: (context, controller, _) {
         final data = controller.data;
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('SakuKu'),
-            actions: [
-              IconButton(
-                tooltip: 'Muat ulang',
-                onPressed: controller.loading
-                    ? null
-                    : () => controller.load(_period.month, _period.year),
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
+          appBar: data == null
+              ? AppBar(
+                  title: const Text('SakuKu'),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Muat ulang',
+                      onPressed: controller.loading
+                          ? null
+                          : () => controller.load(_period.month, _period.year),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
+                )
+              : null,
           body: RefreshIndicator(
             onRefresh: () => controller.load(_period.month, _period.year),
             child: ListView(
@@ -87,121 +89,129 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   ) {
     final pendingCount = context.watch<OfflineSyncService>().pendingCount;
     final visibility = context.watch<BalanceVisibilityController>();
+    final today = DateTime.now();
     return [
-      FinanceGradientPanel(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      Row(
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: AppPalette.lavender,
+            foregroundColor: AppPalette.ink,
+            child: Text(
+              data.user.name.trim().isEmpty
+                  ? 'S'
+                  : data.user.name.trim()[0].toUpperCase(),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Halo, ${data.user.name}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(color: Colors.white),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Ringkasan keuanganmu',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.82),
-                        ),
-                      ),
-                    ],
-                  ),
+                Text(
+                  'Halo, ${data.user.name}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const FinanceIconBadge(
-                  icon: Icons.account_balance_wallet_rounded,
-                  backgroundColor: Color(0x33FFFFFF),
-                  foregroundColor: Colors.white,
-                  size: 48,
-                  iconSize: 27,
+                Text(
+                  '${_weekdayName(today.weekday)}, ${today.day} '
+                  '${_monthName(today.month)} ${today.year}',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.center,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: 'Bulan sebelumnya',
-                      onPressed: () => _changePeriod(-1, controller),
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Text(
-                      '${_monthName(_period.month)} ${_period.year}',
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    IconButton(
-                      tooltip: 'Bulan berikutnya',
-                      onPressed: () => _changePeriod(1, controller),
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
-              ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: AppPalette.border),
             ),
-            const SizedBox(height: 14),
-            Row(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: _SummaryTile(
-                    label: 'Pendapatan',
-                    value: data.summary.income,
-                    hidden: visibility.hidden,
-                    icon: Icons.south_west_rounded,
-                    color: AppPalette.mintInk,
-                    backgroundColor: AppPalette.mint,
-                  ),
+                IconButton(
+                  tooltip: 'Bulan sebelumnya',
+                  onPressed: () => _changePeriod(-1, controller),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.chevron_left),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _SummaryTile(
-                    label: 'Pengeluaran',
-                    value: data.summary.expense,
-                    hidden: visibility.hidden,
-                    icon: Icons.north_east_rounded,
-                    color: AppPalette.peachInk,
-                    backgroundColor: AppPalette.peach,
-                  ),
+                Text(
+                  '${_monthName(_period.month).substring(0, 3)} ${_period.year}',
+                  style: Theme.of(context).textTheme.labelLarge,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _SummaryTile(
-                    label: 'Sisa bulan ini',
-                    value: data.summary.net,
-                    hidden: visibility.hidden,
-                    icon: Icons.savings_outlined,
-                    color: AppPalette.primaryDark,
-                    backgroundColor: AppPalette.lavender,
-                  ),
+                IconButton(
+                  tooltip: 'Bulan berikutnya',
+                  onPressed: () => _changePeriod(1, controller),
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.expand_more),
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: 'Muat ulang',
+            visualDensity: VisualDensity.compact,
+            onPressed: controller.loading
+                ? null
+                : () => controller.load(_period.month, _period.year),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
       BalanceCard(
         balance: data.totalBalance,
         hidden: visibility.hidden,
         onToggle: visibility.toggle,
+        walletCount: data.wallets.length,
+        onAdd: () => ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Fitur tambah transaksi sedang disiapkan.'),
+          ),
+        ),
       ),
+      const SizedBox(height: 12),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _SummaryTile(
+              label: 'Pemasukan',
+              value: data.summary.income,
+              hidden: visibility.hidden,
+              icon: Icons.trending_up_rounded,
+              color: Colors.white,
+              backgroundColor: AppPalette.tealBlock,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _SummaryTile(
+              label: 'Pengeluaran',
+              value: data.summary.expense,
+              hidden: visibility.hidden,
+              icon: Icons.trending_down_rounded,
+              color: AppPalette.ink,
+              backgroundColor: AppPalette.orangeBlock,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _SummaryTile(
+              label: 'Sisa Bulan Ini',
+              value: data.summary.net,
+              hidden: visibility.hidden,
+              icon: Icons.savings_outlined,
+              color: AppPalette.ink,
+              backgroundColor: AppPalette.lavender,
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 20),
       const SizedBox(height: 20),
       Wrap(
         spacing: 8,
@@ -230,17 +240,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   ? 'Antrean ($pendingCount)'
                   : 'Antrean transaksi',
             ),
-          ),
-          OutlinedButton.icon(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Fitur tambah transaksi sedang disiapkan.'),
-                ),
-              );
-            },
-            icon: const Icon(Icons.receipt_long),
-            label: const Text('Tambah transaksi'),
           ),
         ],
       ),
@@ -344,6 +343,19 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     ];
     return names[month - 1];
   }
+
+  String _weekdayName(int weekday) {
+    const names = [
+      'Senin',
+      'Selasa',
+      'Rabu',
+      'Kamis',
+      'Jumat',
+      'Sabtu',
+      'Minggu',
+    ];
+    return names[weekday - 1];
+  }
 }
 
 class _SummaryTile extends StatelessWidget {
@@ -368,7 +380,7 @@ class _SummaryTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(AppRadius.medium),
       ),
       child: Column(
@@ -376,7 +388,7 @@ class _SummaryTile extends StatelessWidget {
         children: [
           FinanceIconBadge(
             icon: icon,
-            backgroundColor: backgroundColor,
+            backgroundColor: Colors.white,
             foregroundColor: color,
             size: 30,
             iconSize: 17,
@@ -387,7 +399,7 @@ class _SummaryTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: AppPalette.muted, fontSize: 11),
+                ?.copyWith(color: color, fontSize: 11),
           ),
           const SizedBox(height: 2),
           FittedBox(
@@ -422,7 +434,12 @@ class _FeaturedBudgetCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.large),
-      child: FinanceGradientPanel(
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppPalette.lavender,
+          borderRadius: BorderRadius.circular(AppRadius.large),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -430,8 +447,8 @@ class _FeaturedBudgetCard extends StatelessWidget {
               children: [
                 FinanceIconBadge(
                   icon: financeCategoryIcon(budget.categoryName),
-                  backgroundColor: Color(0x33FFFFFF),
-                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppPalette.ink,
                   size: 44,
                 ),
                 const SizedBox(width: 12),
@@ -442,12 +459,12 @@ class _FeaturedBudgetCard extends StatelessWidget {
                       Text(
                         'Anggaran bulan ini',
                         style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(color: Colors.white),
+                            ?.copyWith(color: AppPalette.ink),
                       ),
                       Text(
                         budget.categoryName,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.82),
+                          color: AppPalette.ink.withValues(alpha: 0.8),
                         ),
                       ),
                     ],
@@ -455,8 +472,8 @@ class _FeaturedBudgetCard extends StatelessWidget {
                 ),
                 Text(
                   '${budget.percentage.toStringAsFixed(0)}%',
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: Colors.white),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(color: AppPalette.ink),
                 ),
               ],
             ),
@@ -474,15 +491,15 @@ class _FeaturedBudgetCard extends StatelessWidget {
                         ? 'Sisa $hiddenBalance'
                         : 'Sisa ${formatRupiah(budget.remaining)}',
                     style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: Colors.white),
+                        ?.copyWith(color: AppPalette.ink),
                   ),
                 ),
                 Text(
                   'Detail',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: Colors.white,
+                    color: AppPalette.ink,
                     decoration: TextDecoration.underline,
-                    decorationColor: Colors.white,
+                    decorationColor: AppPalette.ink,
                   ),
                 ),
               ],

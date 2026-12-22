@@ -931,10 +931,21 @@ class _PendingCandidateTile extends StatelessWidget {
         : AppPalette.peachInk;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Center(
+              child: Chip(
+                label: const Text('Mutasi Terdeteksi Otomatis'),
+                backgroundColor: AppPalette.orangeBlock,
+                labelStyle: const TextStyle(
+                  color: AppPalette.ink,
+                  fontWeight: FontWeight.w600,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
             Row(
               children: [
                 FinanceIconBadge(
@@ -953,9 +964,11 @@ class _PendingCandidateTile extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
-                        formatRupiah(displayedAmount),
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(color: badgeInk),
+                        candidate.isTransfer
+                            ? 'Transfer ${formatRupiah(displayedAmount)}'
+                            : formatRupiah(displayedAmount),
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: AppPalette.ink),
                       ),
                     ],
                   ),
@@ -965,10 +978,11 @@ class _PendingCandidateTile extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               candidate.isTransfer
-                  ? 'Jenis: Transfer ke ${candidate.transferToWalletName ?? 'dompet pasangan'}'
-                  : candidate.transactionType == 'pendapatan'
-                  ? 'Jenis: Pemasukan'
-                  : 'Jenis: Pengeluaran',
+                  ? 'Dari ${candidate.sourceName} ke '
+                        '${candidate.transferToWalletName ?? 'dompet pasangan'}'
+                  : 'Dari ${candidate.sourceName} · '
+                        '${candidate.transactionType == 'pendapatan' ? 'Pemasukan' : 'Pengeluaran'}',
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
             if (candidate.adminFeeAmount > 0)
               Text('Biaya admin: ${formatRupiah(candidate.adminFeeAmount)}'),
@@ -987,23 +1001,44 @@ class _PendingCandidateTile extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed:
+                    categoryId == null &&
+                        (!candidate.isTransfer || candidate.adminFeeAmount > 0)
+                    ? null
+                    : onYes,
+                icon: const Icon(Icons.check_circle_outline),
+                label: const Text('Ya'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
               children: [
-                FilledButton(
-                  onPressed:
-                      categoryId == null &&
-                          (!candidate.isTransfer ||
-                              candidate.adminFeeAmount > 0)
-                      ? null
-                      : onYes,
-                  child: const Text('Ya'),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppPalette.orangeBlock,
+                      foregroundColor: AppPalette.ink,
+                    ),
+                  ),
                 ),
-                OutlinedButton(
-                  onPressed: onEdit,
-                  child: const Text('Edit dulu'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: onNo,
+                    icon: const Icon(Icons.close),
+                    label: const Text('Tidak'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppPalette.lavenderSoft,
+                      foregroundColor: AppPalette.ink,
+                    ),
+                  ),
                 ),
-                TextButton(onPressed: onNo, child: const Text('Tidak')),
               ],
             ),
           ],

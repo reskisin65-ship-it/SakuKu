@@ -1,24 +1,30 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppPalette {
-  static const primary = Color(0xFF5742D8);
-  static const primaryDark = Color(0xFF3D2BB1);
-  static const ink = Color(0xFF241F35);
-  static const muted = Color(0xFF746E82);
-  static const canvas = Color(0xFFFAF8FF);
-  static const lavender = Color(0xFFEAE4FF);
-  static const lavenderSoft = Color(0xFFF4F0FF);
-  static const pink = Color(0xFFFFEDF4);
-  static const peach = Color(0xFFFFEBDD);
-  static const peachInk = Color(0xFF9A4E12);
-  static const mint = Color(0xFFDCF8E8);
-  static const mintInk = Color(0xFF187546);
-  static const blue = Color(0xFFE2F2FF);
-  static const blueInk = Color(0xFF286A9A);
-  static const rose = Color(0xFFFFE1E2);
-  static const roseInk = Color(0xFFB4232B);
+  static const primary = Color(0xFFB01D49);
+  static const primaryDark = Color(0xFFC82853);
+  static const ink = Color(0xFF1C1C15);
+  static const muted = Color(0xFF48473E);
+  static const canvas = Color(0xFFFDF9ED);
+  static const lavender = Color(0xFF9085E8);
+  static const lavenderSoft = Color(0xFFF7F3E7);
+  static const pink = Color(0xFFFFD9DD);
+  static const pinkBlock = Color(0xFFF25C84);
+  static const peach = Color(0xFFFFE6BF);
+  static const peachInk = Color(0xFF5C3500);
+  static const orangeBlock = Color(0xFFF5A623);
+  static const mint = Color(0xFFC8F5E3);
+  static const mintInk = Color(0xFF0B4633);
+  static const tealBlock = Color(0xFF237463);
+  static const blue = Color(0xFF9DF3DC);
+  static const blueInk = Color(0xFF006B59);
+  static const rose = Color(0xFFFFD9DD);
+  static const roseInk = Color(0xFFBA1A1A);
+  static const darkInk = Color(0xFF1C1E24);
+  static const purpleDeep = Color(0xFF5A4FCF);
   static const surface = Colors.white;
-  static const border = Color(0xFFE7E1F1);
+  static const border = Color(0xFFCAC6BB);
+  static const surfaceHigh = Color(0xFFECE8DC);
 }
 
 abstract final class AppRadius {
@@ -34,13 +40,13 @@ class AppTheme {
   static const backgroundGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFE8E2FF), Color(0xFFFFF0F6), AppPalette.canvas],
+    colors: [AppPalette.pink, AppPalette.peach, AppPalette.canvas],
   );
 
   static const primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppPalette.primary, Color(0xFF6E56E8)],
+    colors: [AppPalette.pinkBlock, Color(0xFFFF829F)],
   );
 
   static ThemeData get light {
@@ -51,8 +57,9 @@ class AppTheme {
         ).copyWith(
           primary: AppPalette.primary,
           onPrimary: Colors.white,
-          secondary: AppPalette.primary,
+          secondary: AppPalette.blueInk,
           onSecondary: Colors.white,
+          tertiary: AppPalette.peachInk,
           surface: AppPalette.surface,
           onSurface: AppPalette.ink,
           error: AppPalette.roseInk,
@@ -110,7 +117,7 @@ class AppTheme {
         color: AppPalette.surface,
         elevation: 1.5,
         margin: const EdgeInsets.only(bottom: 10),
-        shadowColor: AppPalette.primary.withValues(alpha: 0.08),
+        shadowColor: AppPalette.ink.withValues(alpha: 0.06),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.large),
           side: const BorderSide(color: Colors.white, width: 1),
@@ -118,7 +125,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppPalette.lavenderSoft,
+        fillColor: AppPalette.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 17,
@@ -152,7 +159,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 52),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          backgroundColor: AppPalette.primary,
+          backgroundColor: AppPalette.darkInk,
           foregroundColor: Colors.white,
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
           shape: const StadiumBorder(),
@@ -173,39 +180,17 @@ class AppTheme {
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        height: 76,
-        backgroundColor: Colors.white,
-        indicatorColor: AppPalette.lavender,
-        elevation: 10,
-        shadowColor: AppPalette.primary.withValues(alpha: 0.1),
-        indicatorShape: const StadiumBorder(),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
-            color: states.contains(WidgetState.selected)
-                ? AppPalette.primaryDark
-                : AppPalette.muted,
-            fontSize: 11,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w700
-                : FontWeight.w500,
-          ),
-        ),
-      ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? Colors.white
-              : AppPalette.muted,
-        ),
+        thumbColor: WidgetStateProperty.resolveWith((states) => Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppPalette.primary
-              : AppPalette.lavender,
+              ? AppPalette.tealBlock
+              : AppPalette.surfaceHigh,
         ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       listTileTheme: const ListTileThemeData(
-        iconColor: AppPalette.primary,
+        iconColor: AppPalette.tealBlock,
         textColor: AppPalette.ink,
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       ),
@@ -213,7 +198,7 @@ class AppTheme {
         backgroundColor: AppPalette.lavenderSoft,
         selectedColor: AppPalette.lavender,
         labelStyle: const TextStyle(
-          color: AppPalette.primaryDark,
+          color: AppPalette.ink,
           fontWeight: FontWeight.w600,
         ),
         side: BorderSide.none,
@@ -241,11 +226,11 @@ class AppTheme {
         space: 1,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppPalette.primary,
-        linearTrackColor: AppPalette.lavenderSoft,
+        color: AppPalette.tealBlock,
+        linearTrackColor: AppPalette.surfaceHigh,
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppPalette.primary,
+        backgroundColor: AppPalette.darkInk,
         foregroundColor: Colors.white,
         shape: StadiumBorder(),
       ),
