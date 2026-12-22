@@ -74,6 +74,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   )
                 else if (data != null)
                   ..._buildData(context, data, controller),
+                if (!controller.loading &&
+                    data == null &&
+                    controller.error == null)
+                  _EmptyHomeState(
+                    onRetry: () => controller.load(_period.month, _period.year),
+                  ),
               ],
             ),
           ),
@@ -211,7 +217,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
           ),
         ],
       ),
-      const SizedBox(height: 20),
       const SizedBox(height: 20),
       Wrap(
         spacing: 8,
@@ -530,16 +535,16 @@ class _WalletSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, background, foreground) = switch (type) {
       'bank' => (
-        Icons.account_balance_rounded,
+        financeWalletIcon(name, type),
         AppPalette.peach,
         AppPalette.peachInk,
       ),
       'e_wallet' => (
-        Icons.phone_android_rounded,
+        financeWalletIcon(name, type),
         AppPalette.lavender,
-        AppPalette.primaryDark,
+        AppPalette.ink,
       ),
-      _ => (Icons.payments_outlined, AppPalette.mint, AppPalette.mintInk),
+      _ => (financeWalletIcon(name, type), AppPalette.mint, AppPalette.mintInk),
     };
     return Card(
       child: InkWell(
@@ -585,6 +590,27 @@ class _WalletSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyHomeState extends StatelessWidget {
+  const _EmptyHomeState({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: FinanceEmptyState(
+        icon: Icons.home_outlined,
+        title: 'Ringkasan belum tersedia.',
+        description: 'Muat ulang untuk mencoba memuat data keuanganmu.',
+        action: FilledButton(
+          onPressed: onRetry,
+          child: const Text('Muat ulang'),
         ),
       ),
     );

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppPalette {
-  static const primary = Color(0xFFB01D49);
-  static const primaryDark = Color(0xFFC82853);
+  static const primary = Color(0xFF237463);
+  static const primaryDark = Color(0xFF176B50);
   static const ink = Color(0xFF1C1C15);
   static const muted = Color(0xFF48473E);
   static const canvas = Color(0xFFFDF9ED);

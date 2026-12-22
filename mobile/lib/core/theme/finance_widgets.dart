@@ -35,6 +35,25 @@ IconData financeCategoryIcon(String name) {
   return Icons.receipt_long_outlined;
 }
 
+IconData financeWalletIcon(String name, String type) {
+  final normalized = name.toLowerCase().replaceAll(RegExp(r'[\s_-]'), '');
+  if (normalized.contains('seabank')) {
+    return Icons.savings_rounded;
+  }
+  if (normalized.contains('dana') ||
+      normalized.contains('ovo') ||
+      normalized.contains('gopay') ||
+      normalized.contains('shopeepay') ||
+      normalized.contains('linkaja')) {
+    return Icons.account_balance_wallet_rounded;
+  }
+  return switch (type) {
+    'bank' => Icons.account_balance_rounded,
+    'e_wallet' => Icons.account_balance_wallet_rounded,
+    _ => Icons.payments_outlined,
+  };
+}
+
 class FinanceGradientPanel extends StatelessWidget {
   const FinanceGradientPanel({
     super.key,

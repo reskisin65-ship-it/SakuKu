@@ -314,19 +314,12 @@ class _WalletTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final walletIcon = financeWalletIcon(wallet.name, wallet.type);
     final (icon, background, foreground) = switch (visualIndex % 4) {
-      0 => (
-        Icons.account_balance_rounded,
-        AppPalette.orangeBlock,
-        AppPalette.ink,
-      ),
-      1 => (Icons.savings_rounded, AppPalette.tealBlock, Colors.white),
-      2 => (
-        Icons.account_balance_wallet_rounded,
-        AppPalette.lavender,
-        AppPalette.ink,
-      ),
-      _ => (Icons.payments_outlined, AppPalette.pinkBlock, AppPalette.ink),
+      0 => (walletIcon, AppPalette.orangeBlock, AppPalette.ink),
+      1 => (walletIcon, AppPalette.tealBlock, Colors.white),
+      2 => (walletIcon, AppPalette.lavender, AppPalette.ink),
+      _ => (walletIcon, AppPalette.pinkBlock, AppPalette.ink),
     };
     return Card(
       color: background,
@@ -334,7 +327,7 @@ class _WalletTile extends StatelessWidget {
         leading: FinanceIconBadge(
           icon: icon,
           backgroundColor: Colors.white,
-          foregroundColor: foreground,
+          foregroundColor: AppPalette.ink,
           size: 48,
         ),
         title: Text(

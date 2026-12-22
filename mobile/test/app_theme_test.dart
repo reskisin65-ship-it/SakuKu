@@ -21,6 +21,15 @@ void main() {
     );
   });
 
+  test('wallet names resolve to visible, relevant finance icons', () {
+    expect(financeWalletIcon('SeaBank', 'bank'), Icons.savings_rounded);
+    expect(financeWalletIcon('BNI', 'bank'), Icons.account_balance_rounded);
+    expect(
+      financeWalletIcon('DANA', 'e_wallet'),
+      Icons.account_balance_wallet_rounded,
+    );
+  });
+
   testWidgets('bottom navigation retains the four main destinations', (
     tester,
   ) async {
