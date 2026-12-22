@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuku/core/network/api_client.dart';
 import 'package:sakuku/features/notifications/data/bank_notification_models.dart';
 import 'package:sakuku/features/notifications/data/notification_confirmation_queue.dart';
+import 'package:sakuku/features/notifications/data/notification_copy.dart';
 import 'package:sakuku/features/notifications/data/notification_listener_bridge.dart';
 import 'package:sakuku/features/notifications/data/notification_listener_controller.dart';
 import 'package:sakuku/features/notifications/data/notification_storage.dart';
@@ -25,6 +26,7 @@ void main() {
   late NotificationListenerController controller;
   late DateTime clock;
   late List<BankNotificationCandidate> shown;
+  late List<OfflineSubmissionResult> automaticInfo;
   late List<String> cancelled;
   late List<_FakeTimer> timers;
 
@@ -50,6 +52,7 @@ void main() {
     bridge = _FakeNotificationBridge();
     clock = DateTime(2026, 12, 22, 10);
     shown = [];
+    automaticInfo = [];
     cancelled = [];
     timers = [];
     controller = NotificationListenerController(
@@ -60,6 +63,9 @@ void main() {
       showConfirmation: (candidate) async {
         shown.add(candidate);
         return true;
+      },
+      showAutomaticInfo: (candidate, result) async {
+        automaticInfo.add(result);
       },
       cancelConfirmation: (identity) async => cancelled.add(identity),
       clock: () => clock,
@@ -214,11 +220,89 @@ void main() {
   test('automatic mode off sends a single-side confirmation', () async {
     await controller.setSourceWallet('seabank', 1);
     bridge.emit(_outgoingEvent(clock));
-    await _waitUntil(() => Future.value(shown.isNotEmpty));
+    await _waitUntil(() async {
+      if (shown.isEmpty) {
+        return false;
+      }
+      return (await confirmationQueue.getByIdentity(shown.single.identity))
+              ?.notificationSent ==
+          true;
+    });
 
     expect(shown, hasLength(1));
     expect(shown.single.autoRecord, isFalse);
   });
+
+  test(
+    'both notification choices off leaves transaction in app queue',
+    () async {
+      await _enableBankAndWallet(controller);
+      await controller.setRecordingNotificationsEnabled(false);
+      bridge.emit(_outgoingEvent(clock));
+      await _waitUntil(() => Future.value(controller.pending.isNotEmpty));
+
+      expect(shown, isEmpty);
+      expect(automaticInfo, isEmpty);
+      expect(await offlineQueue.count(), 0);
+      expect(controller.pending, hasLength(1));
+      expect(storage.recordingNotifications, isFalse);
+    },
+  );
+
+  test(
+    'automatic recording with notifications shows info only when enabled',
+    () async {
+      await _enableBankAndWallet(controller);
+      await controller.setAutoRecordEnabled(true);
+      bridge.emit(_outgoingEvent(clock));
+      await _waitUntil(() async => timers.isNotEmpty);
+      clock = clock.add(const Duration(minutes: 5));
+      timers.single.fire();
+      await _waitUntil(
+        () async => automaticInfo.isNotEmpty && controller.pending.isEmpty,
+      );
+
+      expect(shown, isEmpty);
+      expect(automaticInfo, hasLength(1));
+      expect(automaticInfo.single.status, OfflineSubmissionStatus.queued);
+    },
+  );
+
+  test('automatic recording without notifications is silent', () async {
+    await _enableBankAndWallet(controller);
+    await controller.setAutoRecordEnabled(true);
+    await controller.setRecordingNotificationsEnabled(false);
+    bridge.emit(_outgoingEvent(clock));
+    await _waitUntil(() async => timers.isNotEmpty);
+    clock = clock.add(const Duration(minutes: 5));
+    timers.single.fire();
+    await _waitUntil(
+      () async => await offlineQueue.count() == 1 && controller.pending.isEmpty,
+    );
+
+    expect(shown, isEmpty);
+    expect(automaticInfo, isEmpty);
+    expect(controller.pending, isEmpty);
+  });
+
+  test(
+    'notification copy shown to users does not expose internal feature code',
+    () {
+      expect(
+        [
+          NotificationCopy.notificationsSetting,
+          NotificationCopy.autoRecordSetting,
+          NotificationCopy.confirmationBody(
+            _candidate(identityTime: DateTime(2026), sourceId: 'sample'),
+          ),
+          NotificationCopy.retryFromQueue,
+          NotificationCopy.recordingFailed,
+          NotificationCopy.automaticRecordingFailed,
+        ].join(' '),
+        isNot(contains('A11')),
+      );
+    },
+  );
 
   test('local Yes queues a transaction and No ignores its identity', () async {
     final yesCandidate = _candidate(identityTime: clock, sourceId: 'yes');
@@ -312,6 +396,7 @@ class _MemoryNotificationStorage extends NotificationStorage {
   final Map<String, String> sourceKinds = {};
   final Map<String, int> categoryIds = {'pengeluaran': 10, 'pendapatan': 11};
   bool autoRecord = false;
+  bool recordingNotifications = true;
 
   @override
   Future<Map<String, int>> readNotificationListenerSources() async =>
@@ -345,6 +430,15 @@ class _MemoryNotificationStorage extends NotificationStorage {
   @override
   Future<void> writeA11AutoRecordEnabled(bool enabled) async {
     autoRecord = enabled;
+  }
+
+  @override
+  Future<bool> readRecordingNotificationsEnabled() async =>
+      recordingNotifications;
+
+  @override
+  Future<void> writeRecordingNotificationsEnabled(bool enabled) async {
+    recordingNotifications = enabled;
   }
 
   @override

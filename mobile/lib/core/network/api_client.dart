@@ -16,9 +16,12 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({http.Client? client, String? baseUrl})
+    : _client = client ?? http.Client(),
+      _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
+  final String _baseUrl;
 
   Future<Map<String, dynamic>> firebaseLogin(String idToken) async {
     return _post('/auth/firebase', {'id_token': idToken});
@@ -155,7 +158,7 @@ class ApiClient {
 
   Future<Map<String, dynamic>> _get(String path, String sessionToken) async {
     final response = await _client.get(
-      Uri.parse('${ApiConfig.baseUrl}$path'),
+      Uri.parse('$_baseUrl$path'),
       headers: _headers(sessionToken),
     );
     return _decode(response);
@@ -167,7 +170,7 @@ class ApiClient {
     String? sessionToken,
   ]) async {
     final response = await _client.post(
-      Uri.parse('${ApiConfig.baseUrl}$path'),
+      Uri.parse('$_baseUrl$path'),
       headers: _headers(sessionToken),
       body: body == null ? null : jsonEncode(body),
     );
@@ -180,7 +183,7 @@ class ApiClient {
     String sessionToken,
   ) async {
     final response = await _client.put(
-      Uri.parse('${ApiConfig.baseUrl}$path'),
+      Uri.parse('$_baseUrl$path'),
       headers: _headers(sessionToken),
       body: jsonEncode(body),
     );
@@ -193,7 +196,7 @@ class ApiClient {
     Map<String, dynamic>? body,
   ]) async {
     final response = await _client.delete(
-      Uri.parse('${ApiConfig.baseUrl}$path'),
+      Uri.parse('$_baseUrl$path'),
       headers: _headers(sessionToken),
       body: body == null ? null : jsonEncode(body),
     );

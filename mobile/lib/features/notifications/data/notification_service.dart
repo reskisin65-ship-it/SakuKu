@@ -9,11 +9,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../../core/config/api_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../budget/presentation/budget_list_screen.dart';
-import '../../wallet/data/wallet_format.dart';
+import '../../transactions/data/offline_sync_service.dart';
 import 'bank_notification_models.dart';
 import 'notification_action_handler.dart';
+import 'notification_copy.dart';
 import 'notification_payload.dart';
 import 'notification_storage.dart';
 
@@ -47,10 +49,10 @@ class NotificationService extends ChangeNotifier {
     description: 'Peringatan anggaran dan pengingat harian',
     importance: Importance.high,
   );
-  static const _a11Channel = AndroidNotificationChannel(
-    'sakuku_a11_confirmations',
-    'Konfirmasi transaksi A11',
-    description: 'Konfirmasi transaksi dari aplikasi keuangan terhubung',
+  static const _recordingChannel = AndroidNotificationChannel(
+    'sakuku_recording_confirmations',
+    NotificationCopy.confirmationChannel,
+    description: NotificationCopy.confirmationChannelDescription,
     importance: Importance.high,
   );
 
@@ -100,7 +102,12 @@ class NotificationService extends ChangeNotifier {
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >()
-        ?.createNotificationChannel(_a11Channel);
+        ?.deleteNotificationChannel(channelId: 'sakuku_a11_confirmations');
+    await _localNotifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(_recordingChannel);
     await refreshA11NotificationPermission();
 
     FirebaseMessaging.onMessage.listen(_onForegroundMessage);
@@ -151,9 +158,9 @@ class NotificationService extends ChangeNotifier {
     }
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
-        _a11Channel.id,
-        _a11Channel.name,
-        channelDescription: _a11Channel.description,
+        _recordingChannel.id,
+        _recordingChannel.name,
+        channelDescription: _recordingChannel.description,
         importance: Importance.high,
         priority: Priority.high,
         actions: const [
@@ -171,14 +178,43 @@ class NotificationService extends ChangeNotifier {
     await _localNotifications.show(
       id: candidate.notificationId,
       title: 'SakuKu',
-      body: _a11Body(candidate),
+      body: NotificationCopy.confirmationBody(candidate),
       notificationDetails: details,
       payload: jsonEncode({
-        'type': 'a11_confirmation',
+        'type': 'recording_confirmation',
         'identity': candidate.identity,
+        'api_base_url': ApiConfig.baseUrl,
       }),
     );
     return true;
+  }
+
+  Future<void> showAutomaticRecordingInfo(
+    BankNotificationCandidate candidate,
+    OfflineSubmissionResult result,
+  ) async {
+    if (!_a11NotificationPermissionGranted) {
+      return;
+    }
+    final queuedOffline = result.status == OfflineSubmissionStatus.queued;
+    await _localNotifications.show(
+      id: candidate.notificationId,
+      title: 'SakuKu',
+      body: NotificationCopy.automaticRecordingBody(
+        candidate,
+        queuedOffline: queuedOffline,
+      ),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _recordingChannel.id,
+          _recordingChannel.name,
+          channelDescription: _recordingChannel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      ),
+      payload: jsonEncode({'type': 'recording_info'}),
+    );
   }
 
   Future<void> cancelA11Confirmation(String identity) {
@@ -293,7 +329,8 @@ class NotificationService extends ChangeNotifier {
     try {
       final data = jsonDecode(payload);
       if (data is! Map<String, dynamic> ||
-          data['type'] != 'a11_confirmation' ||
+          (data['type'] != 'recording_confirmation' &&
+              data['type'] != 'a11_confirmation') ||
           data['identity'] is! String) {
         _openData(data is Map<String, dynamic> ? data : const {});
         return;
@@ -333,12 +370,12 @@ class NotificationService extends ChangeNotifier {
     await _localNotifications.show(
       id: notificationIdForIdentity(identity),
       title: 'SakuKu belum dapat mencatat transaksi',
-      body: 'Buka antrean A11 untuk mencoba lagi.',
+      body: NotificationCopy.retryFromQueue,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          _a11Channel.id,
-          _a11Channel.name,
-          channelDescription: _a11Channel.description,
+          _recordingChannel.id,
+          _recordingChannel.name,
+          channelDescription: _recordingChannel.description,
           importance: Importance.high,
           priority: Priority.high,
           actions: const [
@@ -350,24 +387,12 @@ class NotificationService extends ChangeNotifier {
           ],
         ),
       ),
-      payload: jsonEncode({'type': 'a11_confirmation', 'identity': identity}),
+      payload: jsonEncode({
+        'type': 'recording_confirmation',
+        'identity': identity,
+        'api_base_url': ApiConfig.baseUrl,
+      }),
     );
-  }
-
-  String _a11Body(BankNotificationCandidate candidate) {
-    if (candidate.isTransfer) {
-      final amount = formatRupiah(candidate.transferAmount ?? candidate.amount);
-      final destination = candidate.transferToWalletName ?? 'dompet terhubung';
-      final fee = candidate.adminFeeAmount > 0
-          ? ' + biaya admin ${formatRupiah(candidate.adminFeeAmount)}'
-          : '';
-      return 'Transfer $amount ${candidate.sourceName} ke $destination$fee. '
-          'Catat sebagai transfer?';
-    }
-    final amount = formatRupiah(candidate.amount);
-    return candidate.transactionType == 'pendapatan'
-        ? 'Pemasukan $amount ke ${candidate.sourceName}. Catat?'
-        : 'Pengeluaran $amount dari ${candidate.sourceName}. Catat?';
   }
 
   void _openData(Map<String, dynamic> data) {

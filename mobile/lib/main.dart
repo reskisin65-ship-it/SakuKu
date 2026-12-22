@@ -77,6 +77,7 @@ Future<void> main() async {
     queue: NotificationConfirmationQueue(),
     offlineSync: offlineSyncService,
     showConfirmation: notificationService.showA11Confirmation,
+    showAutomaticInfo: notificationService.showAutomaticRecordingInfo,
     cancelConfirmation: notificationService.cancelA11Confirmation,
   );
   notificationService.attachA11Handlers(

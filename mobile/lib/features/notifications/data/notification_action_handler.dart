@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_initializing_formals
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
@@ -6,6 +8,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../../core/config/api_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../transactions/data/connectivity_monitor.dart';
@@ -13,6 +16,7 @@ import '../../transactions/data/offline_sync_service.dart';
 import '../../transactions/data/offline_transaction_queue.dart';
 import 'bank_notification_models.dart';
 import 'notification_confirmation_queue.dart';
+import 'notification_copy.dart';
 import 'notification_storage.dart';
 
 @pragma('vm:entry-point')
@@ -24,59 +28,134 @@ void notificationActionBackgroundCallback(NotificationResponse response) {
       payload.isEmpty) {
     return;
   }
+  debugPrint('Aksi notifikasi pencatatan diterima.');
   unawaited(_handleBackgroundAction(payload, action!));
 }
 
 Future<void> _handleBackgroundAction(String payload, String action) async {
-  NotificationConfirmationQueue? queue;
-  OfflineTransactionQueue? offlineQueue;
-  OfflineSyncService? sync;
-  String? identity;
+  ui.DartPluginRegistrant.ensureInitialized();
+  final queue = NotificationConfirmationQueue();
+  final offlineQueue = OfflineTransactionQueue();
+  final plugin = FlutterLocalNotificationsPlugin();
   try {
-    ui.DartPluginRegistrant.ensureInitialized();
-    final data = jsonDecode(payload);
-    if (data is! Map<String, dynamic> ||
-        data['type'] != 'a11_confirmation' ||
-        data['identity'] is! String) {
-      return;
-    }
+    await NotificationActionProcessor(
+      queue: queue,
+      offlineQueue: offlineQueue,
+      readSessionToken: SessionStorage().readToken,
+      createApiClient: (baseUrl) => ApiClient(baseUrl: baseUrl),
+      connectivity: ConnectivityPlusMonitor(Connectivity()),
+      storage: NotificationStorage(),
+      cancelNotification: (identity) =>
+          plugin.cancel(id: notificationIdForIdentity(identity)),
+      showFailure: (identity) => _showActionFailure(plugin, identity),
+    ).handle(payload, action);
+  } finally {
+    await offlineQueue.close();
+    await queue.close();
+  }
+}
 
-    identity = data['identity'] as String;
-    queue = NotificationConfirmationQueue();
-    final candidate = await queue.getPendingByIdentity(identity);
-    if (candidate == null) {
-      return;
-    }
-    final plugin = FlutterLocalNotificationsPlugin();
+class NotificationActionProcessor {
+  NotificationActionProcessor({
+    required NotificationConfirmationQueue queue,
+    required OfflineTransactionQueue offlineQueue,
+    required Future<String?> Function() readSessionToken,
+    required ApiClient Function(String baseUrl) createApiClient,
+    required ConnectivityMonitor connectivity,
+    required NotificationStorage storage,
+    required Future<void> Function(String identity) cancelNotification,
+    required Future<void> Function(String identity) showFailure,
+  }) : _queue = queue,
+       _offlineQueue = offlineQueue,
+       _readSessionToken = readSessionToken,
+       _createApiClient = createApiClient,
+       _connectivity = connectivity,
+       _storage = storage,
+       _cancelNotification = cancelNotification,
+       _showFailure = showFailure;
 
-    if (action == 'no') {
-      if (!await queue.markIgnored(candidate)) {
+  final NotificationConfirmationQueue _queue;
+  final OfflineTransactionQueue _offlineQueue;
+  final Future<String?> Function() _readSessionToken;
+  final ApiClient Function(String baseUrl) _createApiClient;
+  final ConnectivityMonitor _connectivity;
+  final NotificationStorage _storage;
+  final Future<void> Function(String identity) _cancelNotification;
+  final Future<void> Function(String identity) _showFailure;
+
+  Future<void> handle(String payload, String action) async {
+    String? identity;
+    OfflineSyncService? sync;
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is! Map<String, dynamic> ||
+          (decoded['type'] != 'recording_confirmation' &&
+              decoded['type'] != 'a11_confirmation') ||
+          decoded['identity'] is! String) {
         return;
       }
-      await plugin.cancel(id: candidate.notificationId);
+      identity = decoded['identity'] as String;
+      final candidate = await _queue.getPendingByIdentity(identity);
+      if (candidate == null) {
+        return;
+      }
+
+      if (action == 'no') {
+        if (!await _queue.markIgnored(candidate)) {
+          return;
+        }
+        await _cancelNotification(candidate.identity);
+        final pairedIdentity = candidate.pairedIdentity;
+        if (pairedIdentity != null) {
+          await _cancelNotification(pairedIdentity);
+        }
+        return;
+      }
+      if (action != 'yes' || !await _queue.markProcessing(identity)) {
+        return;
+      }
+
+      final token = await _readSessionToken();
+      if (token == null || token.isEmpty) {
+        throw StateError('Sesi pengguna tidak tersedia.');
+      }
+      final baseUrl = _apiBaseUrl(decoded);
+      final apiClient = _createApiClient(baseUrl);
+      sync = OfflineSyncService(
+        apiClient: apiClient,
+        sessionTokenProvider: () => token,
+        queue: _offlineQueue,
+        connectivity: _connectivity,
+      );
+
+      await _submitCandidate(candidate, token, apiClient, sync);
+      await _queue.markConfirmed(candidate);
+      await _cancelNotification(candidate.identity);
       final pairedIdentity = candidate.pairedIdentity;
       if (pairedIdentity != null) {
-        await plugin.cancel(id: notificationIdForIdentity(pairedIdentity));
+        await _cancelNotification(pairedIdentity);
       }
-      return;
+    } on Object {
+      if (identity != null) {
+        await _queue.resetProcessing(identity);
+        try {
+          await _showFailure(identity);
+        } on Object {
+          debugPrint('Pesan kegagalan notifikasi tidak dapat ditampilkan.');
+        }
+      }
+      debugPrint('Aksi notifikasi pencatatan gagal diproses.');
+    } finally {
+      sync?.dispose();
     }
+  }
 
-    if (!await queue.markProcessing(identity)) {
-      return;
-    }
-    final token = await SessionStorage().readToken();
-    if (token == null || token.isEmpty) {
-      throw StateError('Sesi pengguna tidak tersedia.');
-    }
-    final apiClient = ApiClient();
-    offlineQueue = OfflineTransactionQueue();
-    sync = OfflineSyncService(
-      apiClient: apiClient,
-      sessionTokenProvider: () => token,
-      queue: offlineQueue,
-      connectivity: ConnectivityPlusMonitor(Connectivity()),
-    );
-    final storage = NotificationStorage();
+  Future<void> _submitCandidate(
+    BankNotificationCandidate candidate,
+    String token,
+    ApiClient apiClient,
+    OfflineSyncService sync,
+  ) async {
     if (candidate.isTransfer) {
       final destinationWalletId = candidate.transferToWalletId;
       final transferAmount = candidate.transferAmount;
@@ -102,7 +181,7 @@ Future<void> _handleBackgroundAction(String payload, String action) async {
           'pengeluaran',
           token,
           apiClient,
-          storage,
+          _storage,
         );
         final feeResult = await sync.submitTransaction({
           'client_uuid': notificationFeeUuid(candidate),
@@ -117,48 +196,50 @@ Future<void> _handleBackgroundAction(String payload, String action) async {
           throw StateError(feeResult.reason ?? 'Biaya admin ditolak.');
         }
       }
-    } else {
-      final type = candidate.transactionType;
-      final categoryId = await _categoryId(
-        candidate,
-        type,
-        token,
-        apiClient,
-        storage,
-      );
-      if (candidate.walletId == null) {
-        throw StateError('Dompet transaksi tidak tersedia.');
-      }
-      final result = await sync.submitTransaction({
-        'client_uuid': candidate.clientUuid,
-        'wallet_id': candidate.walletId,
-        'category_id': categoryId,
-        'type': type,
-        'amount': candidate.amount,
-        'transaction_date': candidate.transactionDate.toIso8601String(),
-        'note': candidate.merchant,
-      });
-      if (result.status == OfflineSubmissionStatus.rejected) {
-        throw StateError(result.reason ?? 'Transaksi ditolak.');
-      }
+      return;
     }
-    await queue.markConfirmed(candidate);
-    await plugin.cancel(id: candidate.notificationId);
-    final pairedIdentity = candidate.pairedIdentity;
-    if (pairedIdentity != null) {
-      await plugin.cancel(id: notificationIdForIdentity(pairedIdentity));
+
+    final walletId = candidate.walletId;
+    if (walletId == null) {
+      throw StateError('Dompet transaksi tidak tersedia.');
     }
-  } on Object {
-    if (identity != null) {
-      await queue?.resetProcessing(identity);
+    final categoryId = await _categoryId(
+      candidate,
+      candidate.transactionType,
+      token,
+      apiClient,
+      _storage,
+    );
+    final result = await sync.submitTransaction({
+      'client_uuid': candidate.clientUuid,
+      'wallet_id': walletId,
+      'category_id': categoryId,
+      'type': candidate.transactionType,
+      'amount': candidate.amount,
+      'transaction_date': candidate.transactionDate.toIso8601String(),
+      'note': candidate.merchant,
+    });
+    if (result.status == OfflineSubmissionStatus.rejected) {
+      throw StateError(result.reason ?? 'Transaksi ditolak.');
     }
-    debugPrint('Aksi notifikasi A11 gagal diproses.');
-    await _showActionFailure(payload);
-  } finally {
-    sync?.dispose();
-    await offlineQueue?.close();
-    await queue?.close();
   }
+}
+
+String _apiBaseUrl(Map<String, dynamic> payload) {
+  final value = payload['api_base_url'];
+  if (value == null) {
+    return ApiConfig.baseUrl;
+  }
+  if (value is! String) {
+    throw const FormatException('Alamat API notifikasi tidak valid.');
+  }
+  final uri = Uri.tryParse(value);
+  if (uri == null ||
+      !uri.hasAuthority ||
+      (uri.scheme != 'http' && uri.scheme != 'https')) {
+    throw const FormatException('Alamat API notifikasi tidak valid.');
+  }
+  return value;
 }
 
 Future<int> _categoryId(
@@ -209,22 +290,20 @@ Future<int> _categoryId(
   return id;
 }
 
-Future<void> _showActionFailure(String payload) async {
+Future<void> _showActionFailure(
+  FlutterLocalNotificationsPlugin plugin,
+  String identity,
+) async {
   try {
-    final data = jsonDecode(payload);
-    if (data is! Map<String, dynamic> || data['identity'] is! String) {
-      return;
-    }
-    final identity = data['identity'] as String;
-    final plugin = FlutterLocalNotificationsPlugin();
     await plugin.show(
       id: notificationIdForIdentity(identity),
       title: 'SakuKu belum dapat mencatat transaksi',
-      body: 'Buka antrean A11 untuk mencoba lagi.',
+      body: NotificationCopy.retryFromQueue,
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
-          'sakuku_a11_confirmations',
-          'Konfirmasi transaksi A11',
+          'sakuku_recording_confirmations',
+          NotificationCopy.confirmationChannel,
+          channelDescription: NotificationCopy.confirmationChannelDescription,
           importance: Importance.high,
           priority: Priority.high,
           actions: [
@@ -236,9 +315,13 @@ Future<void> _showActionFailure(String payload) async {
           ],
         ),
       ),
-      payload: payload,
+      payload: jsonEncode({
+        'type': 'recording_confirmation',
+        'identity': identity,
+        'api_base_url': ApiConfig.baseUrl,
+      }),
     );
   } on Object {
-    debugPrint('Notifikasi kegagalan A11 tidak dapat ditampilkan.');
+    debugPrint('Notifikasi kegagalan pencatatan tidak dapat ditampilkan.');
   }
 }

@@ -7,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../transactions/data/offline_sync_service.dart';
 import 'bank_notification_models.dart';
 import 'notification_confirmation_queue.dart';
+import 'notification_copy.dart';
 import 'notification_listener_bridge.dart';
 import 'notification_parser.dart';
 import 'notification_storage.dart';
@@ -24,6 +25,7 @@ class NotificationListenerController extends ChangeNotifier {
     required this._queue,
     required this._offlineSync,
     required this._showConfirmation,
+    required this._showAutomaticInfo,
     required this._cancelConfirmation,
     DateTime Function()? clock,
     A11TimerFactory? timerFactory,
@@ -35,6 +37,11 @@ class NotificationListenerController extends ChangeNotifier {
   final NotificationConfirmationQueue _queue;
   final OfflineSyncService _offlineSync;
   final Future<bool> Function(BankNotificationCandidate) _showConfirmation;
+  final Future<void> Function(
+    BankNotificationCandidate,
+    OfflineSubmissionResult,
+  )
+  _showAutomaticInfo;
   final Future<void> Function(String identity) _cancelConfirmation;
   final DateTime Function() _clock;
   final A11TimerFactory _timerFactory;
@@ -45,6 +52,7 @@ class NotificationListenerController extends ChangeNotifier {
   Map<String, NotificationSourceKind> _customSourceKinds = {};
   final Map<String, String> _presetErrors = {};
   bool _autoRecordEnabled = false;
+  bool _recordingNotificationsEnabled = true;
   List<BankNotificationCandidate> _pending = [];
   List<InstalledNotificationApp> _installedApps = [];
   bool _loadingInstalledApps = false;
@@ -60,6 +68,7 @@ class NotificationListenerController extends ChangeNotifier {
       List.unmodifiable(_installedApps);
   bool get loadingInstalledApps => _loadingInstalledApps;
   bool get autoRecordEnabled => _autoRecordEnabled;
+  bool get recordingNotificationsEnabled => _recordingNotificationsEnabled;
 
   int? sourceWalletId(String sourceId) => _sourceWalletIds[sourceId];
   bool presetEnabled(String sourceId) => _sourceWalletIds.containsKey(sourceId);
@@ -113,6 +122,8 @@ class NotificationListenerController extends ChangeNotifier {
           if (entry.value == kind.name) entry.key: kind,
     };
     _autoRecordEnabled = await _storage.readA11AutoRecordEnabled();
+    _recordingNotificationsEnabled = await _storage
+        .readRecordingNotificationsEnabled();
     await _queue.restoreProcessing();
     _pending = await _queue.getPending();
     await _bridge.initialize(_handleEvent);
@@ -216,6 +227,15 @@ class NotificationListenerController extends ChangeNotifier {
     await _storage.writeA11AutoRecordEnabled(enabled);
     _autoRecordEnabled = enabled;
     notifyListeners();
+  }
+
+  Future<void> setRecordingNotificationsEnabled(bool enabled) async {
+    await _storage.writeRecordingNotificationsEnabled(enabled);
+    _recordingNotificationsEnabled = enabled;
+    notifyListeners();
+    if (enabled) {
+      await deliverReadyNotifications();
+    }
   }
 
   Future<void> deliverReadyNotifications() async {
@@ -391,7 +411,7 @@ class NotificationListenerController extends ChangeNotifier {
       rethrow;
     } on Object {
       await _queue.resetProcessing(candidate.identity);
-      _error = 'Transaksi gagal dicatat. Coba lagi dari antrean A11.';
+      _error = NotificationCopy.recordingFailed;
       notifyListeners();
       rethrow;
     }
@@ -594,11 +614,21 @@ class NotificationListenerController extends ChangeNotifier {
     BankNotificationCandidate candidate,
   ) async {
     try {
-      await confirm(
+      final result = await confirm(
         candidate,
         walletId: candidate.walletId ?? 0,
         categoryId: candidate.categoryId,
       );
+      if (_recordingNotificationsEnabled &&
+          (result.status == OfflineSubmissionStatus.synced ||
+              result.status == OfflineSubmissionStatus.queued)) {
+        try {
+          await _showAutomaticInfo(candidate, result);
+        } on Object {
+          _error = 'Transaksi tersimpan, tetapi notifikasi informasinya gagal ditampilkan.';
+          notifyListeners();
+        }
+      }
     } on ApiException catch (error) {
       _error = error.message;
       notifyListeners();
@@ -606,12 +636,15 @@ class NotificationListenerController extends ChangeNotifier {
       _error = error.message;
       notifyListeners();
     } on Object {
-      _error = 'Transaksi otomatis gagal dicatat. Coba lagi dari antrean A11.';
+      _error = NotificationCopy.automaticRecordingFailed;
       notifyListeners();
     }
   }
 
   Future<void> _sendConfirmation(BankNotificationCandidate candidate) async {
+    if (!_recordingNotificationsEnabled) {
+      return;
+    }
     try {
       final sent = await _showConfirmation(candidate);
       if (!sent) {
@@ -626,7 +659,7 @@ class NotificationListenerController extends ChangeNotifier {
       }
       notifyListeners();
     } on Object {
-      _error = 'Notifikasi konfirmasi gagal ditampilkan. Transaksi tetap di antrean A11.';
+      _error = NotificationCopy.confirmationFailed;
       notifyListeners();
     }
   }

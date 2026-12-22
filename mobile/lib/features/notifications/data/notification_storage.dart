@@ -13,6 +13,8 @@ class NotificationStorage {
   static const String _listenerSourceKindsKey =
       'sakuku_notification_listener_source_kinds';
   static const String _autoRecordA11Key = 'sakuku_a11_auto_record';
+  static const String _recordingNotificationsKey =
+      'sakuku_recording_notifications_enabled';
   static const String _a11CategoryIdsKey = 'sakuku_a11_category_ids';
 
   Future<bool> readDailyReminderEnabled() async {
@@ -74,6 +76,18 @@ class NotificationStorage {
 
   Future<void> writeA11AutoRecordEnabled(bool enabled) {
     return _storage.write(key: _autoRecordA11Key, value: enabled.toString());
+  }
+
+  Future<bool> readRecordingNotificationsEnabled() async {
+    final value = await _storage.read(key: _recordingNotificationsKey);
+    return value == null || value == 'true';
+  }
+
+  Future<void> writeRecordingNotificationsEnabled(bool enabled) {
+    return _storage.write(
+      key: _recordingNotificationsKey,
+      value: enabled.toString(),
+    );
   }
 
   Future<Map<String, int>> readA11CategoryIds() async {

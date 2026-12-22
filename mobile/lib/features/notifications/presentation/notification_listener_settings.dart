@@ -11,6 +11,7 @@ import '../../transactions/data/offline_sync_service.dart';
 import '../../wallet/data/wallet_controller.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../data/bank_notification_models.dart';
+import '../data/notification_copy.dart';
 import '../data/notification_listener_bridge.dart';
 import '../data/notification_listener_controller.dart';
 import '../data/notification_service.dart';
@@ -130,7 +131,7 @@ class _NotificationListenerSettingsState
                     ? Icons.notifications_active_outlined
                     : Icons.notifications_off_outlined,
               ),
-              title: const Text('Notifikasi konfirmasi A11'),
+              title: const Text(NotificationCopy.permissionTitle),
               subtitle: Text(
                 notifications.a11NotificationPermissionGranted
                     ? 'Ya, Edit, dan Tidak tersedia.'
@@ -160,7 +161,16 @@ class _NotificationListenerSettingsState
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Catat otomatis tanpa konfirmasi'),
+              title: const Text(NotificationCopy.notificationsSetting),
+              subtitle: const Text(
+                'Tampilkan konfirmasi dan informasi pencatatan.',
+              ),
+              value: listener.recordingNotificationsEnabled,
+              onChanged: listener.setRecordingNotificationsEnabled,
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text(NotificationCopy.autoRecordSetting),
               subtitle: const Text(
                 'Transaksi dan transfer yang terdeteksi langsung dicatat.',
               ),
@@ -268,11 +278,8 @@ class _NotificationListenerSettingsState
     final accepted = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Izinkan notifikasi A11?'),
-        content: const Text(
-          'SakuKu menggunakan notifikasi untuk meminta konfirmasi transaksi. '
-          'Jika ditolak, transaksi tetap tersedia di antrean dalam aplikasi.',
-        ),
+        title: const Text(NotificationCopy.permissionPromptTitle),
+        content: const Text(NotificationCopy.permissionPromptDescription),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
