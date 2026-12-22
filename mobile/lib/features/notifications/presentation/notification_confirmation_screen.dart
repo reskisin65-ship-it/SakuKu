@@ -46,6 +46,7 @@ class _NotificationConfirmationScreenState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<WalletController>().load();
       context.read<BudgetController>().loadCategories();
+      context.read<BudgetController>().loadIncomeCategories();
     });
   }
 
@@ -64,8 +65,17 @@ class _NotificationConfirmationScreenState
       BudgetController
     >(
       builder: (context, listener, wallets, budgets, _) {
+        final categories = widget.candidate.transactionType == 'pendapatan'
+            ? budgets.incomeCategories
+            : budgets.categories;
         return Scaffold(
-          appBar: AppBar(title: const Text('Konfirmasi transaksi')),
+          appBar: AppBar(
+            title: Text(
+              widget.candidate.transactionType == 'pendapatan'
+                  ? 'Konfirmasi pemasukan'
+                  : 'Konfirmasi pengeluaran',
+            ),
+          ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Form(
@@ -122,8 +132,11 @@ class _NotificationConfirmationScreenState
                   DropdownButtonFormField<int>(
                     initialValue: _categoryId,
                     decoration: const InputDecoration(labelText: 'Kategori'),
-                    items: budgets.categories
-                        .where((category) => category.type == 'pengeluaran')
+                    items: categories
+                        .where(
+                          (category) =>
+                              category.type == widget.candidate.transactionType,
+                        )
                         .map(
                           (category) => DropdownMenuItem(
                             value: category.id,

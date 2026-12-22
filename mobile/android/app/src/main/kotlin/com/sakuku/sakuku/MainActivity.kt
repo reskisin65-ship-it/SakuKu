@@ -1,12 +1,18 @@
 package com.sakuku.sakuku
 
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
 import android.provider.Settings
+import java.io.ByteArrayOutputStream
+import java.util.Locale
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.EventChannel
@@ -27,6 +33,7 @@ class MainActivity : FlutterActivity() {
             eventSink?.success(
                 mapOf(
                     "packageName" to intent.getStringExtra("packageName"),
+                    "sourceLabel" to intent.getStringExtra("sourceLabel"),
                     "postTime" to intent.getLongExtra("postTime", 0L),
                     "title" to intent.getStringExtra("title"),
                     "text" to intent.getStringExtra("text"),
@@ -64,6 +71,28 @@ class MainActivity : FlutterActivity() {
                         .apply()
                     result.success(true)
                 }
+                "getInstalledApps" -> {
+                    val requestedPackages = (call.arguments as? List<*>)
+                        ?.mapNotNull { it as? String }
+                        ?.toSet()
+                    val apps = installedApplications()
+                        .asSequence()
+                        .filter {
+                            it.packageName != packageName &&
+                                (requestedPackages == null ||
+                                    it.packageName in requestedPackages)
+                        }
+                        .map { app ->
+                            mapOf(
+                                "packageName" to app.packageName,
+                                "label" to app.loadLabel(packageManager).toString(),
+                                "icon" to appIconBytes(app)
+                            )
+                        }
+                        .sortedBy { (it["label"] as String).lowercase(Locale.ROOT) }
+                        .toList()
+                    result.success(apps)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -93,6 +122,30 @@ class MainActivity : FlutterActivity() {
                 }
             }
         )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun installedApplications(): List<ApplicationInfo> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getInstalledApplications(
+                PackageManager.ApplicationInfoFlags.of(0L)
+            )
+        } else {
+            packageManager.getInstalledApplications(0)
+        }
+    }
+
+    private fun appIconBytes(app: ApplicationInfo): ByteArray {
+        val size = 72
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val icon = app.loadIcon(packageManager)
+        icon.setBounds(0, 0, size, size)
+        icon.draw(canvas)
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+        bitmap.recycle()
+        return output.toByteArray()
     }
 
     private fun isNotificationListenerGranted(): Boolean {

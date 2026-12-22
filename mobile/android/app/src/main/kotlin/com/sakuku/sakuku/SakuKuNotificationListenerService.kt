@@ -22,6 +22,7 @@ class SakuKuNotificationListenerService : NotificationListenerService() {
         val intent = Intent(MainActivity.ACTION_NOTIFICATION_POSTED)
             .setPackage(packageName)
             .putExtra("packageName", notification.packageName)
+            .putExtra("sourceLabel", applicationLabel(notification.packageName))
             .putExtra("postTime", notification.postTime)
             .putExtra(
                 "title",
@@ -40,5 +41,20 @@ class SakuKuNotificationListenerService : NotificationListenerService() {
                 extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
             )
         sendBroadcast(intent)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applicationLabel(sourcePackage: String): String {
+        val appInfo = if (android.os.Build.VERSION.SDK_INT >=
+            android.os.Build.VERSION_CODES.TIRAMISU
+        ) {
+            packageManager.getApplicationInfo(
+                sourcePackage,
+                android.content.pm.PackageManager.ApplicationInfoFlags.of(0L)
+            )
+        } else {
+            packageManager.getApplicationInfo(sourcePackage, 0)
+        }
+        return packageManager.getApplicationLabel(appInfo).toString()
     }
 }

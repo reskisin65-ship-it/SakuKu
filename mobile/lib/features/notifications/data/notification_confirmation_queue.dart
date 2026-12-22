@@ -68,8 +68,30 @@ class NotificationConfirmationQueue {
     final database = _opener == null
         ? await openDatabase(
             _databasePath,
-            version: 1,
+            version: 2,
             onCreate: (database, _) => _createTable(database),
+            onUpgrade: (database, oldVersion, _) async {
+              if (oldVersion < 2) {
+                await database.execute('''
+                  ALTER TABLE notification_confirmation_queue
+                  ADD COLUMN source_label TEXT NOT NULL DEFAULT ''
+                ''');
+                await database.execute('''
+                  ALTER TABLE notification_confirmation_queue
+                  ADD COLUMN transaction_type TEXT NOT NULL
+                  DEFAULT 'pengeluaran'
+                ''');
+                await database.execute('''
+                  ALTER TABLE notification_confirmation_queue
+                  ADD COLUMN transaction_date INTEGER NOT NULL DEFAULT 0
+                ''');
+                await database.execute('''
+                  UPDATE notification_confirmation_queue
+                  SET transaction_date = post_time
+                  WHERE transaction_date = 0
+                ''');
+              }
+            },
           )
         : await _opener(_databasePath);
     if (_opener != null) {
@@ -84,10 +106,13 @@ class NotificationConfirmationQueue {
       CREATE TABLE IF NOT EXISTS notification_confirmation_queue (
         identity TEXT PRIMARY KEY,
         source_id TEXT NOT NULL,
+        source_label TEXT NOT NULL,
         post_time INTEGER NOT NULL,
+        transaction_date INTEGER NOT NULL,
         amount REAL NOT NULL,
         merchant TEXT,
         suggested_category TEXT NOT NULL,
+        transaction_type TEXT NOT NULL,
         wallet_id INTEGER,
         status TEXT NOT NULL,
         created_at TEXT NOT NULL

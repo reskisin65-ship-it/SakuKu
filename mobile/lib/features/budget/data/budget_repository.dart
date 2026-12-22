@@ -35,9 +35,9 @@ class BudgetRepository {
     await _apiClient.deleteBudget(_token(), budgetId);
   }
 
-  Future<CategoryListResult> categories() async {
+  Future<CategoryListResult> categories({String type = 'pengeluaran'}) async {
     return CategoryListResult.fromJson(
-      await _apiClient.categories(_token(), 'pengeluaran'),
+      await _apiClient.categories(_token(), type),
     );
   }
 

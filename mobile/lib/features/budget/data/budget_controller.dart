@@ -14,6 +14,7 @@ class BudgetController extends ChangeNotifier {
 
   List<BudgetModel> _budgets = [];
   List<CategoryModel> _categories = [];
+  List<CategoryModel> _incomeCategories = [];
   bool _loading = false;
   bool _mutating = false;
   String? _error;
@@ -21,6 +22,8 @@ class BudgetController extends ChangeNotifier {
 
   List<BudgetModel> get budgets => List.unmodifiable(_budgets);
   List<CategoryModel> get categories => List.unmodifiable(_categories);
+  List<CategoryModel> get incomeCategories =>
+      List.unmodifiable(_incomeCategories);
   bool get loading => _loading;
   bool get mutating => _mutating;
   String? get error => _error;
@@ -48,6 +51,17 @@ class BudgetController extends ChangeNotifier {
     try {
       final result = await _repository.categories();
       _categories = result.categories;
+      notifyListeners();
+    } on ApiException catch (error) {
+      _error = error.message;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadIncomeCategories() async {
+    try {
+      final result = await _repository.categories(type: 'pendapatan');
+      _incomeCategories = result.categories;
       notifyListeners();
     } on ApiException catch (error) {
       _error = error.message;

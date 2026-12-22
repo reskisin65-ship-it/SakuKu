@@ -27,18 +27,63 @@ class NotificationListenerController extends ChangeNotifier {
   bool _initialized = false;
   bool _permissionGranted = false;
   Map<String, int> _sourceWalletIds = {};
+  Map<String, NotificationSourceKind> _customSourceKinds = {};
   List<BankNotificationCandidate> _pending = [];
+  List<InstalledNotificationApp> _installedApps = [];
+  bool _loadingInstalledApps = false;
   String? _error;
 
   bool get initialized => _initialized;
   bool get permissionGranted => _permissionGranted;
   String? get error => _error;
   List<BankNotificationCandidate> get pending => List.unmodifiable(_pending);
+  Map<String, int> get sourceWalletIds => Map.unmodifiable(_sourceWalletIds);
+  List<InstalledNotificationApp> get installedApps =>
+      List.unmodifiable(_installedApps);
+  bool get loadingInstalledApps => _loadingInstalledApps;
 
   int? sourceWalletId(String sourceId) => _sourceWalletIds[sourceId];
+  NotificationSourceKind sourceKindForPackage(String packageName) =>
+      _customSourceKinds[packageName] ?? NotificationSourceKind.custom;
+
+  List<String> get customSourcePackages => [
+    for (final sourceId in _sourceWalletIds.keys)
+      if (notificationSourcePresetForId(sourceId) == null) sourceId,
+  ];
+
+  InstalledNotificationApp? installedAppForPackage(String packageName) {
+    for (final app in _installedApps) {
+      if (app.packageName == packageName) {
+        return app;
+      }
+    }
+    return null;
+  }
+
+  Future<void> loadInstalledApps({List<String>? packageNames}) async {
+    _loadingInstalledApps = true;
+    _error = null;
+    notifyListeners();
+    try {
+      _installedApps = await _bridge.getInstalledApps(
+        packageNames: packageNames,
+      );
+    } on PlatformException catch (error) {
+      _error = error.message ?? 'Tidak dapat memuat daftar aplikasi.';
+    } finally {
+      _loadingInstalledApps = false;
+      notifyListeners();
+    }
+  }
 
   Future<void> initialize() async {
     _sourceWalletIds = await _storage.readNotificationListenerSources();
+    final storedKinds = await _storage.readNotificationListenerSourceKinds();
+    _customSourceKinds = {
+      for (final entry in storedKinds.entries)
+        for (final kind in NotificationSourceKind.values)
+          if (entry.value == kind.name) entry.key: kind,
+    };
     _pending = await _queue.getPending();
     await _bridge.initialize(_handleEvent);
     await _setEnabledPackages();
@@ -70,10 +115,45 @@ class NotificationListenerController extends ChangeNotifier {
   Future<void> setSourceWallet(String sourceId, int? walletId) async {
     if (walletId == null) {
       _sourceWalletIds.remove(sourceId);
+      if (notificationSourcePresetForId(sourceId) == null) {
+        _customSourceKinds.remove(sourceId);
+        await _storage.writeNotificationListenerSourceKinds({
+          for (final entry in _customSourceKinds.entries)
+            entry.key: entry.value.name,
+        });
+      }
     } else {
       _sourceWalletIds[sourceId] = walletId;
     }
     await _storage.writeNotificationListenerSources(_sourceWalletIds);
+    await _setEnabledPackages();
+    notifyListeners();
+  }
+
+  Future<void> setCustomSourceKind(
+    String packageName,
+    NotificationSourceKind kind,
+  ) async {
+    _customSourceKinds[packageName] = kind;
+    await _storage.writeNotificationListenerSourceKinds({
+      for (final entry in _customSourceKinds.entries)
+        entry.key: entry.value.name,
+    });
+    notifyListeners();
+  }
+
+  Future<void> setCustomSource(
+    String packageName,
+    int walletId,
+    NotificationSourceKind kind,
+  ) async {
+    _sourceWalletIds[packageName] = walletId;
+    _customSourceKinds[packageName] = kind;
+    await _storage.writeNotificationListenerSources(_sourceWalletIds);
+    await _storage.writeNotificationListenerSourceKinds({
+      for (final entry in _customSourceKinds.entries)
+        entry.key: entry.value.name,
+    });
     await _setEnabledPackages();
     notifyListeners();
   }
@@ -94,7 +174,7 @@ class NotificationListenerController extends ChangeNotifier {
       'client_uuid': candidate.clientUuid,
       'wallet_id': walletId,
       'category_id': categoryId,
-      'type': 'pengeluaran',
+      'type': candidate.transactionType,
       'amount': submittedAmount,
       'transaction_date': (transactionDate ?? candidate.transactionDate)
           .toIso8601String(),
@@ -130,10 +210,7 @@ class NotificationListenerController extends ChangeNotifier {
   }
 
   Future<void> _setEnabledPackages() async {
-    final enabled = <String>[
-      for (final source in bankNotificationSources)
-        if (_sourceWalletIds.containsKey(source.id)) ...source.packages,
-    ];
+    final enabled = notificationPackagesForSelections(_sourceWalletIds);
     try {
       await _bridge.setEnabledPackages(enabled);
       _error = null;
@@ -144,14 +221,20 @@ class NotificationListenerController extends ChangeNotifier {
 
   Future<void> _handleEvent(Map<String, dynamic> map) async {
     final event = NotificationEvent.fromMap(map);
-    final source = bankNotificationSourceForPackage(event.packageName);
-    if (source == null) {
-      return;
-    }
-    final walletId = _sourceWalletIds[source.id];
+    final preset = notificationSourcePresetForPackage(event.packageName);
+    final sourceId = preset?.id ?? event.packageName;
+    final walletId = _sourceWalletIds[sourceId];
     if (walletId == null) {
       return;
     }
+    final source =
+        preset ??
+        NotificationSource(
+          id: sourceId,
+          label: event.sourceLabel ?? event.packageName,
+          packages: [event.packageName],
+          kind: sourceKindForPackage(event.packageName),
+        );
     final candidate = NotificationParser.parse(
       source,
       event,
