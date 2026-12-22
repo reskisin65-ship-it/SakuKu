@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../auth/data/auth_controller.dart';
+import '../../category/category_screen.dart'; // BARU
 import '../../notifications/data/notification_service.dart';
 import '../../notifications/presentation/notification_listener_settings.dart';
 import '../../security/presentation/security_settings.dart';
@@ -22,6 +23,19 @@ class SettingsScreen extends StatelessWidget {
                 leading: const Icon(Icons.person),
                 title: Text(auth.user?.name ?? ''),
                 subtitle: Text(auth.user?.email ?? ''),
+              ),
+              const Divider(),
+              // BARU: menu kategori pribadi
+              ListTile(
+                leading: const Icon(Icons.category_outlined),
+                title: const Text('Kategori pribadi'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => CategoryScreen(token: auth.sessionToken!),
+                  ),
+                ),
               ),
               const Divider(),
               SecuritySettings(auth: auth),

@@ -138,6 +138,19 @@ class ApiClient {
     return _get('/categories?type=$type', sessionToken);
   }
 
+  // BARU: tambah (tanpa id) atau ubah (dengan id) kategori
+  Future<void> saveCategory(
+    String sessionToken,
+    Map<String, dynamic> body, [
+    int? id,
+  ]) => id == null
+      ? _post('/categories', body, sessionToken)
+      : _put('/categories/$id', body, sessionToken);
+
+  // BARU: hapus kategori
+  Future<void> deleteCategory(String sessionToken, int id) =>
+      _delete('/categories/$id', sessionToken);
+
   Future<Map<String, dynamic>> home(
     String sessionToken,
     int month,
