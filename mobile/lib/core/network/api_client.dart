@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
@@ -203,6 +203,99 @@ class ApiClient {
     return _decode(response);
   }
 
+  // === FITUR DENIS: F06 & F07 (Transaksi Pendapatan & Pengeluaran + Foto Struk) ===
+
+  Future transactionCategories(
+    String sessionToken, {
+    String? type,
+  }) async {
+    final query = type == null ? '' : '?type=${Uri.encodeQueryComponent(type)}';
+    return _get('/categories$query', sessionToken);
+  }
+
+  Future transactions(
+    String sessionToken, {
+    String? type,
+  }) async {
+    final query = type == null ? '' : '?type=${Uri.encodeQueryComponent(type)}';
+    return _get('/transactions$query', sessionToken);
+  }
+
+  Future createTransaction(
+    String sessionToken, {
+    required Map<String, String> fields,
+    String? receiptFilePath,
+  }) async {
+    return _sendMultipartTransaction(
+      sessionToken,
+      path: '/transactions',
+      fields: fields,
+      receiptFilePath: receiptFilePath,
+    );
+  }
+
+  Future updateTransaction(
+    String sessionToken,
+    int transactionId, {
+    required Map<String, String> fields,
+    String? receiptFilePath,
+  }) async {
+    return _sendMultipartTransaction(
+      sessionToken,
+      path: '/transactions/$transactionId',
+      fields: fields,
+      receiptFilePath: receiptFilePath,
+    );
+  }
+
+  Future deleteTransaction(
+    String sessionToken,
+    int transactionId,
+  ) async {
+    return _delete('/transactions/$transactionId', sessionToken);
+  }
+
+  Future _sendMultipartTransaction(
+    String sessionToken, {
+    required String path,
+    required Map<String, String> fields,
+    String? receiptFilePath,
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$path'))
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $sessionToken',
+      })
+      ..fields.addAll(fields);
+
+    if (receiptFilePath != null && receiptFilePath.isNotEmpty) {
+      request.files.add(
+        await http.MultipartFile.fromPath('receipt', receiptFilePath),
+      );
+    }
+
+    final streamed = await _client.send(request);
+    final response = await http.Response.fromStream(streamed);
+    return _decode(response);
+  }
+
+  // === FITUR DENIS: F10 & F11 (Dashboard Analitik Bulanan & Tahunan) ===
+
+  Future monthlyAnalytics(
+    String sessionToken, {
+    required int month,
+    required int year,
+  }) async {
+    return _get('/analytics/monthly?month=$month&year=$year', sessionToken);
+  }
+
+  Future yearlyAnalytics(
+    String sessionToken, {
+    required int year,
+  }) async {
+    return _get('/analytics/yearly?year=$year', sessionToken);
+  }
+
   Map<String, String> _headers(String? sessionToken) {
     return {
       'Accept': 'application/json',
@@ -246,3 +339,5 @@ class ApiClient {
     );
   }
 }
+
+

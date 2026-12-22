@@ -31,6 +31,9 @@ import 'features/transactions/data/offline_sync_service.dart';
 import 'features/transactions/data/offline_transaction_queue.dart';
 import 'features/wallet/data/wallet_controller.dart';
 import 'features/wallet/data/wallet_repository.dart';
+//danies
+import 'features/transactions/data/transaction_repository.dart';
+import 'features/analytics/data/analytics_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,11 +61,19 @@ Future<void> main() async {
     connectivity: ConnectivityPlusMonitor(Connectivity()),
   );
   authController.attachOfflineSyncService(offlineSyncService);
-  final walletController = WalletController(
+final walletController = WalletController(
     repository: WalletRepository(
       apiClient: apiClient,
       sessionTokenProvider: () => authController.sessionToken,
     ),
+  );
+  final transactionRepository = TransactionRepository(
+    apiClient: apiClient,
+    sessionTokenProvider: () => authController.sessionToken,
+  );
+  final analyticsRepository = AnalyticsRepository(
+    apiClient: apiClient,
+    sessionTokenProvider: () => authController.sessionToken,
   );
   final budgetController = BudgetController(
     repository: BudgetRepository(
@@ -116,6 +127,8 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: walletController),
         ChangeNotifierProvider.value(value: budgetController),
         ChangeNotifierProvider.value(value: homeController),
+        Provider<TransactionRepository>.value(value: transactionRepository),
+        Provider<AnalyticsRepository>.value(value: analyticsRepository),
         ChangeNotifierProvider.value(value: notificationService),
         ChangeNotifierProvider.value(value: offlineSyncService),
         ChangeNotifierProvider.value(value: notificationListenerController),

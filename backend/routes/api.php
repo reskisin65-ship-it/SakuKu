@@ -9,6 +9,12 @@ use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\TransactionSyncController;
 use App\Http\Controllers\Api\V1\WalletController;
 use Illuminate\Support\Facades\Route;
+//danies
+use App\Http\Controllers\Api\V1\TransactionController;
+use App\Http\Controllers\Api\V1\AnalyticsController;
+
+
+
 
 Route::get('/health', HealthController::class);
 
@@ -41,4 +47,15 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/home', [HomeController::class, 'show']);
 
     Route::post('/transactions/sync', [TransactionSyncController::class, 'store']);
+
+    //danies
+    Route::get('/transactions', [TransactionController::class, 'index']);
+    Route::post('/transactions', [TransactionController::class, 'store']);
+    Route::get('/transactions/{id}', [TransactionController::class, 'show']);
+    Route::match(['put', 'post'], '/transactions/{id}', [TransactionController::class, 'update']);
+    Route::delete('/transactions/{id}', [TransactionController::class, 'destroy']);
+
+    // === FITUR DENIS: F10 & F11 (Dashboard Bulanan & Tahunan) ===
+    Route::get('/analytics/monthly', [AnalyticsController::class, 'monthly']);
+    Route::get('/analytics/yearly', [AnalyticsController::class, 'yearly']);
 });
