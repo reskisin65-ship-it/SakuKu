@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -23,6 +23,8 @@ Route::post('/auth/firebase', [FirebaseAuthController::class, 'login'])
 
 Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/me', [FirebaseAuthController::class, 'me']);
+    Route::put('/me', [FirebaseAuthController::class, 'updateProfile']);
+        Route::post('/me/photo', [FirebaseAuthController::class, 'updatePhoto']);
     Route::post('/auth/logout', [FirebaseAuthController::class, 'logout']);
 
     Route::post('/device-tokens', [DeviceTokenController::class, 'store']);
@@ -43,6 +45,9 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::delete('/budgets/{id}', [BudgetController::class, 'destroy']);
 
     Route::get('/categories', [CategoryController::class, 'index']);
+    Route::post('/categories', [CategoryController::class, 'store']);
+    Route::put('/categories/{id}', [CategoryController::class, 'update']);
+    Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
 
     Route::get('/home', [HomeController::class, 'show']);
 
@@ -59,3 +64,5 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/analytics/monthly', [AnalyticsController::class, 'monthly']);
     Route::get('/analytics/yearly', [AnalyticsController::class, 'yearly']);
 });
+
+

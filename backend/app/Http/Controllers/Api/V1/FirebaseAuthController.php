@@ -67,9 +67,7 @@ final class FirebaseAuthController extends Controller
                 ]);
             } else {
                 $user->forceFill([
-                    'name' => $identity->name ?? $user->name,
                     'email' => $identity->email,
-                    'photo_url' => $identity->photoUrl,
                     'last_login_at' => now(),
                 ]);
                 $user->save();
@@ -116,6 +114,29 @@ final class FirebaseAuthController extends Controller
         return ApiResponse::success(
             UserResource::make($user)->resolve(),
         );
+    }
+
+            // Unggah foto profil
+    public function updatePhoto(Request $request): JsonResponse
+    {
+        $request->validate(['photo' => ['required', 'image', 'max:2048']]);
+        $file = $request->file('photo');
+        $name = Str::uuid().'.'.$file->extension();
+        $file->move(public_path('avatars'), $name);
+        $request->user()->forceFill(['photo_url' => 'avatars/'.$name])->save();
+
+        return $this->me($request);
+    }
+    // Ubah nama profil
+    public function updateProfile(Request $request): JsonResponse
+    {
+                $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'currency' => ['sometimes', 'in:IDR,USD,SGD,MYR'],
+        ]);
+        $request->user()->forceFill($data)->save();
+
+        return $this->me($request);
     }
 
     public function logout(Request $request): JsonResponse

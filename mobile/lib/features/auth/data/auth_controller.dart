@@ -108,6 +108,62 @@ class AuthController extends ChangeNotifier {
       await _exchangeFirebaseToken();
     });
   }
+  // Hanya akun email yang punya kata sandi
+  bool get hasPassword =>
+      _firebaseAuth.currentUser?.providerData.any(
+        (p) => p.providerId == 'password',
+      ) ??
+      false;
+
+  // Hasil null artinya berhasil, selain itu berisi pesan error
+    Future<String?> updateName(String name, [String? currency]) async {
+    try {
+      final response = await _apiClient.updateProfile(
+        _sessionToken!,
+        name,
+        currency ?? _user!.currency,
+      );
+      _user = AuthUser.fromJson(response['data'] as Map<String, dynamic>);
+      notifyListeners();
+      return null;
+    } on ApiException catch (error) {
+      return error.message;
+    } catch (_) {
+      return 'Gagal menyimpan. Periksa koneksi.';
+    }
+  }
+
+    // Unggah foto profil, hasil null artinya berhasil
+  Future<String?> updatePhoto(String path) async {
+    try {
+      final response = await _apiClient.uploadPhoto(_sessionToken!, path);
+      _user = AuthUser.fromJson(response['data'] as Map<String, dynamic>);
+      notifyListeners();
+      return null;
+    } on ApiException catch (error) {
+      return error.message;
+    } catch (_) {
+      return 'Gagal mengunggah foto. Periksa koneksi.';
+    }
+  }
+  
+  Future<String?> changePassword(String oldPassword, String newPassword) async {
+    try {
+      final user = _firebaseAuth.currentUser!;
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(
+          email: user.email!,
+          password: oldPassword,
+        ),
+      );
+      await user.updatePassword(newPassword);
+      return null;
+    } on FirebaseAuthException catch (error) {
+      return _firebaseError(error.code);
+    } catch (_) {
+      return 'Gagal mengganti kata sandi.';
+    }
+  }
 
   Future<bool> logout() async {
     final token = _sessionToken;
