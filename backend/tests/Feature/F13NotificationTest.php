@@ -15,6 +15,7 @@ use App\Services\FcmSendResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Tests\TestCase;
 
@@ -139,7 +140,7 @@ class F13NotificationTest extends TestCase
 
     public function test_daily_reminder_is_not_duplicated_on_the_same_date(): void
     {
-        Carbon::setTestNow('2026-12-21 13:00:00');
+        Carbon::setTestNow(Carbon::parse('2026-12-21 20:00:00', 'Asia/Jakarta'));
 
         $sender = Mockery::mock(FcmSender::class);
         $sender->shouldReceive('send')
@@ -153,12 +154,168 @@ class F13NotificationTest extends TestCase
             'token' => 'device-token',
         ]);
 
-        Artisan::call('notifications:daily-reminder');
-        Artisan::call('notifications:daily-reminder');
+        try {
+            Artisan::call('notifications:daily-reminder');
+            Artisan::call('notifications:daily-reminder');
+        } finally {
+            Carbon::setTestNow();
+        }
 
         $this->assertDatabaseCount('notification_logs', 1);
+    }
 
-        Carbon::setTestNow();
+    public function test_daily_reminder_is_sent_at_the_users_selected_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-21 08:15:00', 'Asia/Jakarta'));
+
+        $sender = Mockery::mock(FcmSender::class);
+        $sender->shouldReceive('send')
+            ->once()
+            ->with(
+                ['selected-time-token'],
+                'Pengingat pencatatan harian',
+                'Sudah mencatat pengeluaran dan pemasukan hari ini?',
+                [
+                    'type' => 'daily_reminder',
+                    'route' => 'transactions',
+                ],
+            )
+            ->andReturn(new FcmSendResult(1));
+        $this->app->instance(FcmSender::class, $sender);
+
+        $role = Role::factory()->pengguna()->create();
+        $user = User::factory()->create([
+            'role_id' => $role->id,
+            'daily_reminder_time' => '08:15',
+        ]);
+        $otherUser = User::factory()->create([
+            'role_id' => $role->id,
+            'daily_reminder_time' => '09:00',
+        ]);
+        DeviceToken::factory()->create([
+            'user_id' => $user->id,
+            'token' => 'selected-time-token',
+        ]);
+        DeviceToken::factory()->create([
+            'user_id' => $otherUser->id,
+            'token' => 'other-user-token',
+        ]);
+
+        try {
+            Artisan::call('notifications:daily-reminder');
+        } finally {
+            Carbon::setTestNow();
+        }
+
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $user->id,
+            'type' => 'daily_reminder',
+            'notification_date' => '2026-12-21 00:00:00',
+        ]);
+        $this->assertDatabaseMissing('notification_logs', [
+            'user_id' => $otherUser->id,
+            'type' => 'daily_reminder',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $otherUser->id,
+            'daily_reminder_time' => '09:00',
+        ]);
+    }
+
+    public function test_daily_reminder_is_not_sent_before_the_users_selected_time(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-21 08:14:00', 'Asia/Jakarta'));
+
+        $sender = Mockery::mock(FcmSender::class);
+        $sender->shouldNotReceive('send');
+        $this->app->instance(FcmSender::class, $sender);
+
+        $user = User::factory()->create(['daily_reminder_time' => '08:15']);
+        DeviceToken::factory()->create(['user_id' => $user->id]);
+
+        try {
+            Artisan::call('notifications:daily-reminder');
+        } finally {
+            Carbon::setTestNow();
+        }
+
+        $this->assertDatabaseCount('notification_logs', 0);
+    }
+
+    public function test_daily_reminder_is_not_sent_when_the_user_disabled_it(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-21 08:15:00', 'Asia/Jakarta'));
+
+        $sender = Mockery::mock(FcmSender::class);
+        $sender->shouldNotReceive('send');
+        $this->app->instance(FcmSender::class, $sender);
+
+        $user = User::factory()->create(['daily_reminder_time' => null]);
+        DeviceToken::factory()->create(['user_id' => $user->id]);
+
+        try {
+            Artisan::call('notifications:daily-reminder');
+        } finally {
+            Carbon::setTestNow();
+        }
+
+        $this->assertDatabaseCount('notification_logs', 0);
+    }
+
+    public function test_users_without_a_saved_reminder_time_default_to_eight_pm(): void
+    {
+        $user = User::factory()->create();
+
+        $this->assertSame('20:00', substr((string) $user->daily_reminder_time, 0, 5));
+        $reminderColumn = collect(Schema::getColumns('users'))
+            ->firstWhere('name', 'daily_reminder_time');
+        $this->assertStringContainsString('20:00', (string) $reminderColumn['default']);
+    }
+
+    public function test_reminder_preference_updates_only_the_authenticated_user(): void
+    {
+        $role = Role::factory()->pengguna()->create();
+        $user = User::factory()->create(['role_id' => $role->id]);
+        $otherUser = User::factory()->create([
+            'role_id' => $role->id,
+            'daily_reminder_time' => '21:00',
+        ]);
+
+        $this->withToken($this->createToken($user))
+            ->putJson('/api/v1/me/daily-reminder', [
+                'daily_reminder_time' => '07:30',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.daily_reminder_time', '07:30');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->id,
+            'daily_reminder_time' => '07:30',
+        ]);
+        $this->assertDatabaseHas('users', [
+            'id' => $otherUser->id,
+            'daily_reminder_time' => '21:00',
+        ]);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->createToken($user))
+            ->putJson('/api/v1/me/daily-reminder', [
+                'daily_reminder_time' => null,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.daily_reminder_time', null);
+    }
+
+    public function test_daily_reminder_api_rejects_invalid_times(): void
+    {
+        $user = User::factory()->create();
+
+        $this->withToken($this->createToken($user))
+            ->putJson('/api/v1/me/daily-reminder', [
+                'daily_reminder_time' => '25:70',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('daily_reminder_time');
     }
 
     public function test_unknown_fcm_token_is_deleted(): void

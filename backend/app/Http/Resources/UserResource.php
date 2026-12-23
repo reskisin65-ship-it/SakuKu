@@ -20,6 +20,7 @@ final class UserResource extends JsonResource
             'email' => $this->email,
             'photo_url' => $this->photo_url,
             'currency' => $this->currency,
+            'daily_reminder_time' => $this->daily_reminder_time,
             'role' => $this->role->name,
             'is_active' => $this->is_active,
         ];

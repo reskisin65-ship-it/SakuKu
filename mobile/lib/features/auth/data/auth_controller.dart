@@ -25,11 +25,15 @@ class AuthController extends ChangeNotifier {
 
   bool _loading = true;
   String? _error;
+  bool _reminderSaving = false;
+  String? _reminderError;
   AuthUser? _user;
   String? _sessionToken;
 
   bool get loading => _loading;
   String? get error => _error;
+  bool get reminderSaving => _reminderSaving;
+  String? get reminderError => _reminderError;
   AuthUser? get user => _user;
   String? get sessionToken => _sessionToken;
 
@@ -56,6 +60,9 @@ class AuthController extends ChangeNotifier {
       final response = await _apiClient.me(token);
       _sessionToken = token;
       _user = AuthUser.fromJson(response['data'] as Map<String, dynamic>);
+      await _notificationService?.setDailyReminderEnabled(
+        _user!.dailyReminderTime != null,
+      );
       await _notificationService?.registerAfterLogin(token);
       await _offlineSyncService?.sync();
     } on ApiException catch (error) {
@@ -133,6 +140,32 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  Future<void> updateDailyReminderTime(String? time) async {
+    _reminderSaving = true;
+    _reminderError = null;
+    notifyListeners();
+
+    try {
+      final token = _sessionToken;
+      if (token == null) {
+        _reminderError = 'Sesi berakhir. Masuk kembali untuk menyimpan.';
+        return;
+      }
+
+      final response = await _apiClient.updateDailyReminderTime(token, time);
+      _user = AuthUser.fromJson(response['data'] as Map<String, dynamic>);
+      await _notificationService?.setDailyReminderEnabled(time != null);
+    } on ApiException catch (error) {
+      _reminderError = error.message;
+    } on Object catch (error, stackTrace) {
+      debugPrint('Gagal menyimpan jam pengingat: $error\n$stackTrace');
+      _reminderError = 'Gagal menyimpan jam pengingat. Periksa koneksi.';
+    } finally {
+      _reminderSaving = false;
+      notifyListeners();
+    }
+  }
+
     // Unggah foto profil, hasil null artinya berhasil
   Future<String?> updatePhoto(String path) async {
     try {
@@ -146,7 +179,7 @@ class AuthController extends ChangeNotifier {
       return 'Gagal mengunggah foto. Periksa koneksi.';
     }
   }
-  
+
   Future<String?> changePassword(String oldPassword, String newPassword) async {
     try {
       final user = _firebaseAuth.currentUser!;
@@ -220,6 +253,9 @@ class AuthController extends ChangeNotifier {
     await _sessionStorage.writeToken(session.token);
     _sessionToken = session.token;
     _user = session.user;
+    await _notificationService?.setDailyReminderEnabled(
+      session.user.dailyReminderTime != null,
+    );
     await _notificationService?.registerAfterLogin(session.token);
     await _offlineSyncService?.sync();
   }

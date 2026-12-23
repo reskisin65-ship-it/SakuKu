@@ -25,5 +25,21 @@ void main() {
     expect(session.user.id, 7);
     expect(session.user.role, 'pengguna');
     expect(session.user.isActive, isTrue);
+    expect(session.user.dailyReminderTime, '20:00');
+  });
+
+  test('AuthUser keeps a disabled daily reminder from the backend', () {
+    final user = AuthUser.fromJson({
+      'id': 7,
+      'name': 'Pengguna',
+      'email': 'pengguna@example.com',
+      'photo_url': null,
+      'currency': 'IDR',
+      'daily_reminder_time': null,
+      'role': 'pengguna',
+      'is_active': true,
+    });
+
+    expect(user.dailyReminderTime, isNull);
   });
 }

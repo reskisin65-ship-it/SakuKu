@@ -14,13 +14,20 @@ final class SendDailyReminderCommand extends Command
 
     public function handle(FcmNotificationDispatcher $dispatcher): int
     {
-        $date = now('Asia/Jakarta')->toDateString();
+        $now = now('Asia/Jakarta');
+        $date = $now->toDateString();
+        $time = $now->format('H:i');
 
         User::query()
             ->where('is_active', true)
+            ->whereNotNull('daily_reminder_time')
             ->whereHas('deviceTokens')
-            ->chunkById(100, function ($users) use ($dispatcher, $date): void {
+            ->chunkById(100, function ($users) use ($dispatcher, $date, $time): void {
                 foreach ($users as $user) {
+                    if (substr((string) $user->daily_reminder_time, 0, 5) !== $time) {
+                        continue;
+                    }
+
                     $dispatcher->send(
                         $user,
                         "daily-reminder:{$user->id}:{$date}",

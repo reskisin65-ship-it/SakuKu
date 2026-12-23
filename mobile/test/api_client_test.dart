@@ -28,6 +28,37 @@ void main() {
     expect(response['success'], isTrue);
   });
 
+  test(
+    'daily reminder update sends the selected time to the user endpoint',
+    () async {
+      final client = ApiClient(
+        baseUrl: 'https://api.sakuku.test/api/v1',
+        client: MockClient((request) async {
+          expect(request.method, 'PUT');
+          expect(request.url.path, '/api/v1/me/daily-reminder');
+          expect(request.headers['Authorization'], 'Bearer session-token');
+          expect(jsonDecode(request.body), {'daily_reminder_time': '21:30'});
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'message': 'Permintaan berhasil.',
+              'data': {'daily_reminder_time': '21:30'},
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      final response = await client.updateDailyReminderTime(
+        'session-token',
+        '21:30',
+      );
+
+      expect(response['data']['daily_reminder_time'], '21:30');
+    },
+  );
+
   test('api client exposes backend error message', () async {
     final client = ApiClient(
       client: MockClient((request) async {

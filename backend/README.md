@@ -21,6 +21,18 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Pengingat harian
+
+Pengingat dikirim sesuai jam pilihan setiap pengguna, dalam zona waktu
+`Asia/Jakarta`. Untuk menjalankan scheduler secara lokal, jalankan dari folder
+`backend`:
+
+```bash
+php artisan schedule:work
+```
+
+Proses scheduler harus tetap berjalan ketika jam pengingat tiba.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.

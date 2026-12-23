@@ -6,6 +6,7 @@ use App\Contracts\FirebaseTokenVerifier;
 use App\Exceptions\InvalidFirebaseTokenException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FirebaseLoginRequest;
+use App\Http\Requests\UpdateDailyReminderRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Role;
@@ -135,6 +136,14 @@ final class FirebaseAuthController extends Controller
             'currency' => ['sometimes', 'in:IDR,USD,SGD,MYR'],
         ]);
         $request->user()->forceFill($data)->save();
+
+        return $this->me($request);
+    }
+
+    public function updateDailyReminder(
+        UpdateDailyReminderRequest $request,
+    ): JsonResponse {
+        $request->user()->update($request->validated());
 
         return $this->me($request);
     }

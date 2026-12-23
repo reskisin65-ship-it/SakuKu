@@ -20,6 +20,7 @@ use Laravel\Sanctum\HasApiTokens;
     'email',
     'photo_url',
     'currency',
+    'daily_reminder_time',
     'is_active',
     'last_login_at',
     'email_verified_at',
@@ -28,6 +29,10 @@ use Laravel\Sanctum\HasApiTokens;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    protected $attributes = [
+        'daily_reminder_time' => '20:00',
+    ];
+
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 

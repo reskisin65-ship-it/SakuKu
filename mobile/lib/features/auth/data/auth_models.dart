@@ -1,4 +1,5 @@
 import '../../wallet/data/wallet_format.dart';
+
 class AuthUser {
   AuthUser({
     required this.id,
@@ -6,6 +7,7 @@ class AuthUser {
     required this.email,
     required this.photoUrl,
     required this.currency,
+    this.dailyReminderTime = '20:00',
     required this.role,
     required this.isActive,
   });
@@ -17,6 +19,9 @@ class AuthUser {
       email: json['email'] as String,
       photoUrl: json['photo_url'] as String?,
       currency: activeCurrency = json['currency'] as String,
+      dailyReminderTime: json.containsKey('daily_reminder_time')
+          ? json['daily_reminder_time'] as String?
+          : '20:00',
       role: json['role'] as String,
       isActive: json['is_active'] as bool,
     );
@@ -27,6 +32,7 @@ class AuthUser {
   final String email;
   final String? photoUrl;
   final String currency;
+  final String? dailyReminderTime;
   final String role;
   final bool isActive;
 }

@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withCommands()
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('notifications:daily-reminder')
-            ->dailyAt('20:00')
+            ->everyMinute()
             ->timezone('Asia/Jakarta');
     })
     ->withMiddleware(function (Middleware $middleware): void {

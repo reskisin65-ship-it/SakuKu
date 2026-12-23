@@ -58,6 +58,15 @@ class ApiClient {
     return _put('/me', {'name': name, 'currency': currency}, sessionToken);
   }
 
+  Future<Map<String, dynamic>> updateDailyReminderTime(
+    String sessionToken,
+    String? time,
+  ) async {
+    return _put('/me/daily-reminder', {
+      'daily_reminder_time': time,
+    }, sessionToken);
+  }
+
   Future<Map<String, dynamic>> logout(String sessionToken) async {
     return _post('/auth/logout', null, sessionToken);
   }

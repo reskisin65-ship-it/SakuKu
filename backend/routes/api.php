@@ -22,6 +22,7 @@ Route::post('/auth/firebase', [FirebaseAuthController::class, 'login'])
 Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/me', [FirebaseAuthController::class, 'me']);
     Route::put('/me', [FirebaseAuthController::class, 'updateProfile']);
+    Route::put('/me/daily-reminder', [FirebaseAuthController::class, 'updateDailyReminder']);
     Route::post('/me/photo', [FirebaseAuthController::class, 'updatePhoto']);
     Route::post('/auth/logout', [FirebaseAuthController::class, 'logout']);
 

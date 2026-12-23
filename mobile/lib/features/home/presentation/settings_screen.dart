@@ -5,7 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../category/category_screen.dart';
-import '../../notifications/data/notification_service.dart';
+import '../../notifications/presentation/daily_reminder_settings.dart';
 import '../../notifications/presentation/notification_listener_settings.dart';
 import '../../profile/profile_screen.dart';
 import '../../security/presentation/security_settings.dart';
@@ -15,8 +15,8 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<AuthController, NotificationService>(
-      builder: (context, auth, notifications, _) {
+    return Consumer<AuthController>(
+      builder: (context, auth, _) {
         return Scaffold(
           appBar: const FinanceAppBar(title: 'Pengaturan'),
           body: ListView(
@@ -97,19 +97,20 @@ class SettingsScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(
                     children: [
-                      SwitchListTile(
-                        secondary: const FinanceIconBadge(
-                          icon: Icons.alarm_outlined,
-                          backgroundColor: AppPalette.peach,
-                          foregroundColor: AppPalette.peachInk,
-                          size: 40,
+                      DailyReminderSettings(
+                        enabled: auth.user?.dailyReminderTime != null,
+                        time: auth.user?.dailyReminderTime ?? '20:00',
+                        saving: auth.reminderSaving,
+                        error: auth.reminderError,
+                        onEnabledChanged: (enabled) =>
+                            auth.updateDailyReminderTime(
+                              enabled
+                                  ? auth.user?.dailyReminderTime ?? '20:00'
+                                  : null,
+                            ),
+                        onTimeChanged: (time) => auth.updateDailyReminderTime(
+                          dailyReminderTimeForApi(time),
                         ),
-                        title: const Text('Pengingat harian'),
-                        subtitle: const Text(
-                          'Pengingat pencatatan pukul 20.00',
-                        ),
-                        value: notifications.dailyReminderEnabled,
-                        onChanged: notifications.setDailyReminderEnabled,
                       ),
                       const Divider(indent: 16, endIndent: 16),
                       SecuritySettings(auth: auth),
