@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
+import '../../../core/config/api_config.dart';
 import '../../analytics/data/analytics_repository.dart';
 import '../../analytics/data/financial_insights_models.dart';
 import '../../analytics/presentation/financial_insights_section.dart';
@@ -139,7 +140,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     HomeController controller,
   ) {
     final pendingCount = context.watch<OfflineSyncService>().pendingCount;
-    context.watch<AuthController?>();
+    final photoUrl = context.watch<AuthController?>()?.user?.photoUrl;
     final visibility = context.watch<BalanceVisibilityController>();
     final today = DateTime.now();
     return [
@@ -152,6 +153,18 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                 radius: 22,
                 backgroundColor: AppPalette.lavender,
                 foregroundColor: AppPalette.ink,
+                                foregroundImage: photoUrl == null
+                    ? null
+                    : NetworkImage(
+                        Uri.parse(ApiConfig.baseUrl)
+                            .resolve(
+                              photoUrl.startsWith('http')
+                                  ? photoUrl
+                                  : '/$photoUrl',
+                            )
+                            .toString(),
+                      ),
+                      
                 child: Text(
                   data.user.name.trim().isEmpty
                       ? 'S'
