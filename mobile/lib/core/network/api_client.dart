@@ -264,9 +264,13 @@ class ApiClient {
 
   Future transactions(
     String sessionToken, {
-    String? type,
+        String? type,
+    Map<String, String> filters = const {},
   }) async {
-    final query = type == null ? '' : '?type=${Uri.encodeQueryComponent(type)}';
+    final params = {...filters, if (type != null) 'type': type};
+    final query = params.isEmpty
+        ? ''
+        : '?${Uri(queryParameters: params).query}';
     return _get('/transactions$query', sessionToken);
   }
 

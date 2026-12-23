@@ -35,6 +35,23 @@ final class TransactionController extends Controller
             $query->where('type', $request->string('type')->toString());
         }
 
+                // F09: filter dompet, kategori, dan rentang tanggal
+        if ($request->filled('wallet_id')) {
+            $query->where('wallet_id', $request->integer('wallet_id'));
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->integer('category_id'));
+        }
+
+        if ($request->filled('from')) {
+            $query->whereDate('transaction_date', '>=', $request->string('from')->toString());
+        }
+
+        if ($request->filled('to')) {
+            $query->whereDate('transaction_date', '<=', $request->string('to')->toString());
+        }
+        
         $items = $query->limit(100)->get()
             ->map(fn (Transaction $t): array => $this->format($t))
             ->all();
