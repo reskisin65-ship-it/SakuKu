@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
+import '../../budget/data/budget_controller.dart';
 import '../../wallet/data/wallet_format.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../data/transaction_models.dart';
@@ -211,6 +213,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       }
 
       if (!mounted) return;
+      final budgetController = context.read<BudgetController>();
+      await budgetController.load(
+        saved.transactionDate.month,
+        saved.transactionDate.year,
+      );
+      final oldDate = widget.initialTransaction?.transactionDate;
+      if (oldDate != null &&
+          (oldDate.month != saved.transactionDate.month ||
+              oldDate.year != saved.transactionDate.year)) {
+        await budgetController.load(oldDate.month, oldDate.year);
+      }
+      if (!mounted) return;
       Navigator.of(context).pop(saved);
     } catch (e) {
       if (!mounted) return;
@@ -254,6 +268,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     setState(() => _submitting = true);
     try {
       await widget.repository.delete(existing.id);
+      if (!mounted) return;
+      await context.read<BudgetController>().load(
+        existing.transactionDate.month,
+        existing.transactionDate.year,
+      );
       if (!mounted) return;
       Navigator.of(context).pop('deleted');
     } catch (e) {
