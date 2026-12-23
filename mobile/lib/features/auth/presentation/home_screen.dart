@@ -77,10 +77,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openTransactionHistory(BuildContext context) async {
+    final walletController = context.read<WalletController>();
+    await walletController.load(includeArchived: true);
+    if (!context.mounted) return;
+
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => TransactionListScreen(
           repository: context.read<TransactionRepository>(),
+          wallets: walletController.wallets,
         ),
       ),
     );

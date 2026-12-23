@@ -1,13 +1,20 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../wallet/data/wallet_models.dart';
 import '../data/transaction_models.dart';
 import '../data/transaction_repository.dart';
+import 'transaction_form_screen.dart';
 
 class TransactionListScreen extends StatefulWidget {
-  const TransactionListScreen({super.key, required this.repository});
+  const TransactionListScreen({
+    super.key,
+    required this.repository,
+    required this.wallets,
+  });
 
   final TransactionRepository repository;
+  final List<WalletModel> wallets;
 
   @override
   State<TransactionListScreen> createState() => _TransactionListScreenState();
@@ -52,7 +59,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus Transaksi?'),
         content: Text(
-          'Hapus ${item.categoryName ?? item.type} sebesar ${_formatRp(item.amount)}? Saldo dompet akan otomatis disesuaikan.',
+          'Hapus ${item.categoryName ?? _typeLabel(item.type)} sebesar ${_formatRp(item.amount)}? Saldo dompet akan otomatis disesuaikan.',
         ),
         actions: [
           TextButton(
@@ -76,16 +83,47 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     try {
       await widget.repository.delete(item.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Transaksi dihapus.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Transaksi dihapus.')));
       _load();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
+  }
+
+  Future<void> _editItem(TransactionItemModel item) async {
+    if (!item.isEditable) return;
+    if (!widget.wallets.any((wallet) => wallet.id == item.walletId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Dompet transaksi tidak tersedia.')),
+      );
+      return;
+    }
+
+    final result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => TransactionFormScreen(
+          repository: widget.repository,
+          wallets: widget.wallets,
+          initialTransaction: item,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result == 'deleted'
+              ? 'Transaksi dihapus.'
+              : 'Perubahan transaksi disimpan.',
+        ),
+      ),
+    );
   }
 
   void _showReceiptDialog(String receiptUrl) {
@@ -151,12 +189,12 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 _filterChip('Semua', null),
-                const SizedBox(width: 8),
                 _filterChip('Pengeluaran', 'pengeluaran'),
-                const SizedBox(width: 8),
                 _filterChip('Pendapatan', 'pendapatan'),
               ],
             ),
@@ -165,73 +203,152 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
-                    ? Center(child: Text(_error!))
-                    : _items.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'Belum ada riwayat transaksi.',
-                              style: TextStyle(color: Color(0xFF6B7280)),
+                ? Center(child: Text(_error!))
+                : _items.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Belum ada riwayat transaksi.',
+                      style: TextStyle(color: Color(0xFF6B7280)),
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _items.length,
+                      itemBuilder: (context, index) {
+                        final item = _items[index];
+                        final isIncome = item.isIncome;
+                        final typeLabel = item.categoryName == null
+                            ? _typeLabel(item.type)
+                            : '${_typeLabel(item.type)} · ${item.categoryName}';
+                        final transactionDate =
+                            '${item.transactionDate.day}/${item.transactionDate.month}/${item.transactionDate.year}';
+                        return Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
                             ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: _load,
-                            child: ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: _items.length,
-                              itemBuilder: (context, index) {
-                                final item = _items[index];
-                                final isIncome = item.isIncome;
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: isIncome
+                                      ? const Color(0xFFE6F6F0)
+                                      : const Color(0xFFFDECEC),
+                                  child: Icon(
+                                    isIncome
+                                        ? Icons.arrow_downward_rounded
+                                        : Icons.arrow_upward_rounded,
+                                    color: isIncome
+                                        ? const Color(0xFF0B875B)
+                                        : const Color(0xFFD63031),
                                   ),
-                                  child: ListTile(
-                                    leading: CircleAvatar(
-                                      backgroundColor: isIncome
-                                          ? const Color(0xFFE6F6F0)
-                                          : const Color(0xFFFDECEC),
-                                      child: Icon(
-                                        isIncome
-                                            ? Icons.arrow_downward_rounded
-                                            : Icons.arrow_upward_rounded,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        typeLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${item.walletName ?? ''} · $transactionDate',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Color(0xFF6B7280),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      if (item.note != null &&
+                                          item.note!.isNotEmpty)
+                                        Text(
+                                          item.note!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Color(0xFF6B7280),
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '${isIncome ? '+' : '-'}${_formatRp(item.amount)}',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
                                         color: isIncome
                                             ? const Color(0xFF0B875B)
                                             : const Color(0xFFD63031),
                                       ),
                                     ),
-                                    title: Text(
-                                      item.categoryName ?? item.type,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    subtitle: Text(
-                                      '${item.walletName ?? ''} - ${item.transactionDate.day}/${item.transactionDate.month}/${item.transactionDate.year}${item.note != null && item.note!.isNotEmpty ? '\n${item.note}' : ''}',
-                                    ),
-                                    trailing: Row(
+                                    Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Text(
-                                          '${isIncome ? '+' : '-'}${_formatRp(item.amount)}',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            color: isIncome
-                                                ? const Color(0xFF0B875B)
-                                                : const Color(0xFFD63031),
-                                          ),
-                                        ),
                                         if (item.hasReceipt)
                                           IconButton(
+                                            constraints:
+                                                const BoxConstraints.tightFor(
+                                                  width: 36,
+                                                  height: 36,
+                                                ),
+                                            padding: EdgeInsets.zero,
+                                            visualDensity:
+                                                VisualDensity.compact,
                                             icon: const Icon(
                                               Icons.receipt_long_rounded,
                                               size: 20,
                                             ),
                                             tooltip: 'Lihat Struk',
-                                            onPressed: () =>
-                                                _showReceiptDialog(item.receiptUrl!),
+                                            onPressed: () => _showReceiptDialog(
+                                              item.receiptUrl!,
+                                            ),
+                                          ),
+                                        if (item.isEditable)
+                                          IconButton(
+                                            constraints:
+                                                const BoxConstraints.tightFor(
+                                                  width: 36,
+                                                  height: 36,
+                                                ),
+                                            padding: EdgeInsets.zero,
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            icon: const Icon(
+                                              Icons.edit_outlined,
+                                              size: 20,
+                                            ),
+                                            tooltip: 'Edit',
+                                            onPressed: () => _editItem(item),
                                           ),
                                         IconButton(
+                                          constraints:
+                                              const BoxConstraints.tightFor(
+                                                width: 36,
+                                                height: 36,
+                                              ),
+                                          padding: EdgeInsets.zero,
+                                          visualDensity: VisualDensity.compact,
                                           icon: const Icon(
                                             Icons.delete_outline_rounded,
                                             size: 20,
@@ -242,11 +359,15 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                                         ),
                                       ],
                                     ),
-                                  ),
-                                );
-                              },
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
+                        );
+                      },
+                    ),
+                  ),
           ),
         ],
       ),
@@ -264,5 +385,14 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
       },
     );
   }
-}
 
+  String _typeLabel(String type) {
+    return switch (type) {
+      'pengeluaran' => 'Pengeluaran',
+      'pendapatan' => 'Pendapatan',
+      'transfer_masuk' => 'Transfer masuk',
+      'transfer_keluar' => 'Transfer keluar',
+      _ => type,
+    };
+  }
+}

@@ -1,3 +1,5 @@
+import '../../../core/config/api_config.dart';
+
 int _toInt(dynamic value, [int fallback = 0]) {
   if (value is int) return value;
   if (value is num) return value.toInt();
@@ -66,8 +68,9 @@ class TransactionItemModel {
   final String? categoryName;
   final String? categoryIcon;
 
-  bool get isIncome => type == 'pendapatan';
-  bool get isExpense => type == 'pengeluaran';
+  bool get isIncome => type == 'pendapatan' || type == 'transfer_masuk';
+  bool get isExpense => type == 'pengeluaran' || type == 'transfer_keluar';
+  bool get isEditable => type == 'pendapatan' || type == 'pengeluaran';
   bool get hasReceipt => receiptUrl != null && receiptUrl!.isNotEmpty;
 
   factory TransactionItemModel.fromJson(Map<String, dynamic> json) {
@@ -86,14 +89,28 @@ class TransactionItemModel {
       amount: _toDouble(json['amount']),
       transactionDate:
           DateTime.tryParse((json['transaction_date'] ?? '').toString()) ??
-              DateTime.now(),
+          DateTime.now(),
       note: json['note']?.toString(),
       receiptPath: json['receipt_path']?.toString(),
-      receiptUrl: json['receipt_url']?.toString(),
+      receiptUrl: _resolveReceiptUrl(json['receipt_url']?.toString()),
       source: (json['source'] ?? 'manual').toString(),
       walletName: wallet?['name']?.toString(),
       categoryName: category?['name']?.toString(),
       categoryIcon: category?['icon']?.toString(),
     );
   }
+}
+
+String? _resolveReceiptUrl(String? value) {
+  if (value == null || value.isEmpty) return value;
+
+  final receiptUri = Uri.parse(value);
+  final apiUri = Uri.parse(ApiConfig.baseUrl);
+  return apiUri
+      .replace(
+        path: receiptUri.path,
+        query: receiptUri.hasQuery ? receiptUri.query : null,
+        fragment: receiptUri.hasFragment ? receiptUri.fragment : null,
+      )
+      .toString();
 }
