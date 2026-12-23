@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../budget/data/budget_controller.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../data/transaction_models.dart';
 import '../data/transaction_repository.dart';
@@ -82,6 +84,15 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
 
     try {
       await widget.repository.delete(item.id);
+      if (!mounted) return;
+      try {
+        await context.read<BudgetController>().load(
+          item.transactionDate.month,
+          item.transactionDate.year,
+        );
+      } on ProviderNotFoundException {
+        // Lewati jika dijalankan di widget test tanpa BudgetController
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Transaksi dihapus.')));
