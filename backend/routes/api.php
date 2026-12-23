@@ -1,20 +1,18 @@
-﻿<?php
+<?php
 
+use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\FirebaseAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\InsightsController;
+use App\Http\Controllers\Api\V1\TransactionController;
 use App\Http\Controllers\Api\V1\TransactionSyncController;
+// danies
 use App\Http\Controllers\Api\V1\WalletController;
 use Illuminate\Support\Facades\Route;
-//danies
-use App\Http\Controllers\Api\V1\TransactionController;
-use App\Http\Controllers\Api\V1\AnalyticsController;
-
-
-
 
 Route::get('/health', HealthController::class);
 
@@ -24,7 +22,7 @@ Route::post('/auth/firebase', [FirebaseAuthController::class, 'login'])
 Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/me', [FirebaseAuthController::class, 'me']);
     Route::put('/me', [FirebaseAuthController::class, 'updateProfile']);
-        Route::post('/me/photo', [FirebaseAuthController::class, 'updatePhoto']);
+    Route::post('/me/photo', [FirebaseAuthController::class, 'updatePhoto']);
     Route::post('/auth/logout', [FirebaseAuthController::class, 'logout']);
 
     Route::post('/device-tokens', [DeviceTokenController::class, 'store']);
@@ -50,10 +48,11 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
 
     Route::get('/home', [HomeController::class, 'show']);
+    Route::get('/insights', [InsightsController::class, 'index']);
 
     Route::post('/transactions/sync', [TransactionSyncController::class, 'store']);
 
-    //danies
+    // danies
     Route::get('/transactions', [TransactionController::class, 'index']);
     Route::post('/transactions', [TransactionController::class, 'store']);
     Route::get('/transactions/{id}', [TransactionController::class, 'show']);
@@ -64,5 +63,3 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/analytics/monthly', [AnalyticsController::class, 'monthly']);
     Route::get('/analytics/yearly', [AnalyticsController::class, 'yearly']);
 });
-
-
