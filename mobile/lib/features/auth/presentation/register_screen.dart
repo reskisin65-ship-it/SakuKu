@@ -153,12 +153,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                                 .validate()) {
                                               return;
                                             }
-                                            await auth.register(
-                                              name: _nameController.text.trim(),
-                                              email: _emailController.text
-                                                  .trim(),
-                                              password:
-                                                  _passwordController.text,
+                                            final registered = await auth
+                                                .register(
+                                                  name: _nameController.text
+                                                      .trim(),
+                                                  email: _emailController.text
+                                                      .trim(),
+                                                  password:
+                                                      _passwordController.text,
+                                                );
+                                            if (!context.mounted ||
+                                                !registered) {
+                                              return;
+                                            }
+                                            final messenger =
+                                                ScaffoldMessenger.of(context);
+                                            Navigator.of(context).popUntil(
+                                              (route) => route.isFirst,
+                                            );
+                                            messenger.showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Akun berhasil dibuat, selamat datang di SakuKu',
+                                                ),
+                                              ),
                                             );
                                           },
                                     child: auth.loading
