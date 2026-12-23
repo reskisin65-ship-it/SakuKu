@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
+import '../../analytics/data/analytics_repository.dart';
+import '../../analytics/data/financial_insights_models.dart';
+import '../../analytics/presentation/financial_insights_section.dart';
 import '../../budget/data/budget_status.dart';
 import '../../budget/presentation/budget_list_screen.dart';
 import '../../wallet/data/wallet_format.dart';
@@ -12,6 +15,7 @@ import '../../wallet/presentation/wallet_transfer_screen.dart';
 import '../../transactions/data/offline_sync_service.dart';
 import '../../transactions/presentation/pending_transactions_screen.dart';
 import '../../security/data/balance_visibility_controller.dart';
+import '../../auth/data/auth_controller.dart';
 import '../data/home_controller.dart';
 import '../data/home_models.dart';
 import 'home_components.dart';
@@ -25,6 +29,9 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   late DateTime _period;
+  FinancialInsightsData? _insights;
+  bool _insightsLoading = true;
+  String? _insightsError;
 
   @override
   void initState() {
@@ -33,7 +40,43 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     _period = DateTime(now.year, now.month);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<HomeController>().load(_period.month, _period.year);
+      _loadInsights();
     });
+  }
+
+  Future<void> _loadInsights() async {
+    if (!mounted) return;
+    final month = _period.month;
+    final year = _period.year;
+    setState(() {
+      _insightsLoading = true;
+      _insightsError = null;
+    });
+
+    try {
+      final insights = await context.read<AnalyticsRepository>().getInsights(
+        month: month,
+        year: year,
+      );
+      if (!mounted || month != _period.month || year != _period.year) return;
+      setState(() {
+        _insights = insights;
+        _insightsLoading = false;
+      });
+    } catch (error) {
+      if (!mounted || month != _period.month || year != _period.year) return;
+      setState(() {
+        _insightsError = error.toString();
+        _insightsLoading = false;
+      });
+    }
+  }
+
+  Future<void> _refreshData(HomeController controller) async {
+    await Future.wait([
+      controller.load(_period.month, _period.year),
+      _loadInsights(),
+    ]);
   }
 
   @override
@@ -50,14 +93,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                       tooltip: 'Muat ulang',
                       onPressed: controller.loading
                           ? null
-                          : () => controller.load(_period.month, _period.year),
+                          : () => _refreshData(controller),
                       icon: const Icon(Icons.refresh),
                     ),
                   ],
                 )
               : null,
           body: RefreshIndicator(
-            onRefresh: () => controller.load(_period.month, _period.year),
+            onRefresh: () => _refreshData(controller),
             child: SafeArea(
               top: data != null,
               bottom: false,
@@ -73,18 +116,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                   else if (controller.error != null && data == null)
                     _ErrorState(
                       message: controller.error!,
-                      onRetry: () =>
-                          controller.load(_period.month, _period.year),
+                      onRetry: () => _refreshData(controller),
                     )
                   else if (data != null)
                     ..._buildData(context, data, controller),
                   if (!controller.loading &&
                       data == null &&
                       controller.error == null)
-                    _EmptyHomeState(
-                      onRetry: () =>
-                          controller.load(_period.month, _period.year),
-                    ),
+                    _EmptyHomeState(onRetry: () => _refreshData(controller)),
                 ],
               ),
             ),
@@ -100,6 +139,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     HomeController controller,
   ) {
     final pendingCount = context.watch<OfflineSyncService>().pendingCount;
+    context.watch<AuthController?>();
     final visibility = context.watch<BalanceVisibilityController>();
     final today = DateTime.now();
     return [
@@ -239,6 +279,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
         ),
         const SizedBox(height: 20),
       ],
+      FinancialInsightsSection(
+        data: _insights,
+        loading: _insightsLoading,
+        error: _insightsError,
+        hidden: visibility.hidden,
+        onRetry: _loadInsights,
+      ),
+      const SizedBox(height: 20),
       FinanceSectionHeading(
         title: 'Dompet Saya',
         trailing: TextButton(
@@ -332,11 +380,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     ];
   }
 
-  void _changePeriod(int delta, HomeController controller) {
+  Future<void> _changePeriod(int delta, HomeController controller) async {
     setState(() {
       _period = DateTime(_period.year, _period.month + delta);
     });
-    controller.load(_period.month, _period.year);
+    await Future.wait([
+      controller.load(_period.month, _period.year),
+      _loadInsights(),
+    ]);
   }
 
   void _push(BuildContext context, Widget child) {

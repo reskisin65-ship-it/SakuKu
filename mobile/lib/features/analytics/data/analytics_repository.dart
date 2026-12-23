@@ -2,6 +2,7 @@
 
 import '../../../core/network/api_client.dart';
 import 'analytics_models.dart';
+import 'financial_insights_models.dart';
 
 class AnalyticsRepository {
   AnalyticsRepository({
@@ -24,6 +25,19 @@ class AnalyticsRepository {
     );
     final data = response['data'] as Map<String, dynamic>? ?? {};
     return MonthlyAnalyticsData.fromJson(data);
+  }
+
+  Future<FinancialInsightsData> getInsights({
+    required int month,
+    required int year,
+  }) async {
+    final response = await _apiClient.financialInsights(
+      _token(),
+      month: month,
+      year: year,
+    );
+    final data = response['data'] as Map<String, dynamic>? ?? {};
+    return FinancialInsightsData.fromJson(data);
   }
 
   Future<YearlyAnalyticsData> getYearly({required int year}) async {

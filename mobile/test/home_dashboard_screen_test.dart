@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sakuku/core/network/api_client.dart';
 import 'package:sakuku/core/theme/app_theme.dart';
+import 'package:sakuku/features/analytics/data/analytics_repository.dart';
+import 'package:sakuku/features/analytics/data/financial_insights_models.dart';
 import 'package:sakuku/features/home/data/home_controller.dart';
 import 'package:sakuku/features/home/data/home_models.dart';
 import 'package:sakuku/features/home/data/home_repository.dart';
@@ -21,8 +23,13 @@ void main() {
     final controller = _IdleHomeController();
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<HomeController>.value(
-        value: controller,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<HomeController>.value(value: controller),
+          Provider<AnalyticsRepository>.value(
+            value: _TestAnalyticsRepository(),
+          ),
+        ],
         child: MaterialApp(
           theme: AppTheme.light,
           home: const HomeDashboardScreen(),
@@ -46,6 +53,7 @@ void main() {
     final controller = HomeController(
       repository: _DataHomeRepository(_sampleHomeModel()),
     );
+    final insightRequests = <String>[];
     final offlineSync = _TestOfflineSyncService();
     final visibility = BalanceVisibilityController(
       storage: _TestAppSecurityStorage(),
@@ -55,6 +63,9 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider<HomeController>.value(value: controller),
+          Provider<AnalyticsRepository>.value(
+            value: _TestAnalyticsRepository(insightRequests),
+          ),
           ChangeNotifierProvider<OfflineSyncService>.value(value: offlineSync),
           ChangeNotifierProvider<BalanceVisibilityController>.value(
             value: visibility,
@@ -73,8 +84,27 @@ void main() {
     expect(find.text('Pemasukan'), findsOneWidget);
     expect(find.text('Pengeluaran'), findsOneWidget);
     expect(find.text('Sisa Bulan Ini'), findsOneWidget);
+    expect(find.text('Wawasan Keuangan'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('BCA'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('BCA'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('SeaBank'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('SeaBank'), findsOneWidget);
+    expect(insightRequests, hasLength(1));
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bulan berikutnya'));
+    await tester.pumpAndSettle();
+    final nextPeriod = DateTime(DateTime.now().year, DateTime.now().month + 1);
+    expect(insightRequests.last, '${nextPeriod.month}/${nextPeriod.year}');
 
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
@@ -104,6 +134,67 @@ class _DataHomeRepository implements HomeRepository {
 
   @override
   Future<HomeModel> load(int month, int year) async => _data;
+}
+
+class _TestAnalyticsRepository extends AnalyticsRepository {
+  _TestAnalyticsRepository([this.requests])
+    : super(apiClient: ApiClient(), sessionTokenProvider: () => null);
+
+  final List<String>? requests;
+
+  @override
+  Future<FinancialInsightsData> getInsights({
+    required int month,
+    required int year,
+  }) async {
+    requests?.add('$month/$year');
+    return const FinancialInsightsData(
+      month: 12,
+      year: 2026,
+      hasExpenses: false,
+      largestCategory: LargestExpenseCategory(
+        available: false,
+        reason: 'no_expenses',
+        categoryName: null,
+        amount: null,
+        percentage: null,
+      ),
+      monthComparison: MonthlyExpenseComparison(
+        available: false,
+        reason: 'no_expenses',
+        currentAmount: null,
+        previousAmount: null,
+        difference: null,
+        percentageChange: null,
+        trend: null,
+      ),
+      dailyAverage: DailyExpenseAverage(
+        available: false,
+        reason: 'no_expenses',
+        amount: null,
+        elapsedDays: 0,
+      ),
+      monthEndForecast: MonthEndExpenseForecast(
+        available: false,
+        reason: 'no_expenses',
+        amount: null,
+        daysInMonth: 31,
+      ),
+      safeDailySpending: SafeDailySpending(
+        available: false,
+        reason: 'no_budget',
+        amount: null,
+        remainingBudget: null,
+        daysRemaining: null,
+      ),
+      highestExpenseDay: HighestExpenseDay(
+        available: false,
+        reason: 'no_expenses',
+        date: null,
+        amount: null,
+      ),
+    );
+  }
 }
 
 class _TestOfflineSyncService extends OfflineSyncService {

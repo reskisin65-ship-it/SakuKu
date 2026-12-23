@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
@@ -47,6 +47,7 @@ class ApiClient {
 
     return _decode(await http.Response.fromStream(await _client.send(request)));
   }
+
   
     // Ubah nama profil
     Future<Map<String, dynamic>> updateProfile(
@@ -56,7 +57,7 @@ class ApiClient {
   ) async {
     return _put('/me', {'name': name, 'currency': currency}, sessionToken);
   }
-  
+
   Future<Map<String, dynamic>> logout(String sessionToken) async {
     return _post('/auth/logout', null, sessionToken);
   }
@@ -328,6 +329,14 @@ class ApiClient {
     return _get('/analytics/monthly?month=$month&year=$year', sessionToken);
   }
 
+  Future financialInsights(
+    String sessionToken, {
+    required int month,
+    required int year,
+  }) async {
+    return _get('/insights?month=$month&year=$year', sessionToken);
+  }
+
   Future yearlyAnalytics(
     String sessionToken, {
     required int year,
@@ -378,4 +387,3 @@ class ApiClient {
     );
   }
 }
-

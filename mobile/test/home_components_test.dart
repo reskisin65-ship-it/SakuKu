@@ -51,7 +51,7 @@ void main() {
     );
 
     expect(find.text('Rp800'), findsNothing);
-    expect(find.textContaining('Rp••••••'), findsNWidgets(2));
+    expect(find.textContaining('Rp ••••••'), findsNWidgets(2));
 
     await tester.pumpWidget(
       const MaterialApp(
@@ -157,7 +157,7 @@ void main() {
     );
 
     expect(find.text('Rp500'), findsNothing);
-    expect(find.text('Rp••••••'), findsOneWidget);
+    expect(find.text('Rp ••••••'), findsOneWidget);
 
     await tester.pumpWidget(
       const MaterialApp(

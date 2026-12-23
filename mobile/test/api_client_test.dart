@@ -194,4 +194,38 @@ void main() {
     final response = await client.home('session-token', 12, 2026);
     expect(response['data']['period']['month'], 12);
   });
+
+  test(
+    'financial insights sends the selected period and bearer token',
+    () async {
+      final client = ApiClient(
+        baseUrl: 'https://api.sakuku.test/api/v1',
+        client: MockClient((request) async {
+          expect(request.method, 'GET');
+          expect(request.url.path, '/api/v1/insights');
+          expect(request.url.queryParameters, {'month': '7', 'year': '2026'});
+          expect(request.headers['Authorization'], 'Bearer session-token');
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'message': 'Permintaan berhasil.',
+              'data': {
+                'period': {'month': 7, 'year': 2026},
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      final response = await client.financialInsights(
+        'session-token',
+        month: 7,
+        year: 2026,
+      );
+
+      expect(response['data']['period']['month'], 7);
+    },
+  );
 }
