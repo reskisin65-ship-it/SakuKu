@@ -10,6 +10,7 @@ import '../../budget/data/budget_controller.dart';
 import '../../wallet/data/wallet_format.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../data/transaction_models.dart';
+import '../data/receipt_scanner_service.dart';
 import '../data/transaction_repository.dart';
 
 class TransactionFormScreen extends StatefulWidget {
@@ -45,6 +46,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   final _imagePicker = ImagePicker();
+  final _receiptScanner = ReceiptScannerService();
 
   late String _type;
   int? _selectedWalletId;
@@ -54,6 +56,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   List<TransactionCategoryOption> _categories = [];
   bool _loadingCategories = false;
   bool _submitting = false;
+  bool _scanningReceipt = false;
   String? _errorMessage;
 
   String? _pickedReceiptPath;
@@ -92,6 +95,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   void dispose() {
     _amountController.dispose();
     _noteController.dispose();
+    _receiptScanner.dispose();
     super.dispose();
   }
 
@@ -143,7 +147,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
   }
 
-  Future<void> _pickReceiptImage(ImageSource source) async {
+  Future<void> _pickReceiptImage(ImageSource source, {bool autoScanOcr = false}) async {
     try {
       final file = await _imagePicker.pickImage(
         source: source,
@@ -155,12 +159,69 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         _pickedReceiptPath = file.path;
         _removeExistingReceipt = false;
       });
+      if (autoScanOcr) {
+        await _scanReceiptFile(file.path);
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengambil gambar: $e')),
+        SnackBar(content: Text('Gagal mengambil gambar: ')),
       );
     }
+  }
+
+  Future<void> _scanReceiptFile(String imagePath) async {
+    setState(() => _scanningReceipt = true);
+    try {
+      final result = await _receiptScanner.scanImage(imagePath);
+      if (!mounted) return;
+      if (!result.hasAnyData) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Struk terlampir, namun teks nominal/tanggal tidak terbaca. Silakan isi manual.')),
+        );
+        return;
+      }
+      final filledFields = <String>[];
+      setState(() {
+        if (result.amount != null && result.amount! > 0) {
+          _amountController.text = result.amount!.toStringAsFixed(0);
+          filledFields.add('nominal');
+        }
+        if (result.date != null) {
+          _selectedDate = DateTime(result.date!.year, result.date!.month, result.date!.day, _selectedDate.hour, _selectedDate.minute);
+          filledFields.add('tanggal');
+        }
+        if (result.merchantName != null && result.merchantName!.isNotEmpty && _noteController.text.trim().isEmpty) {
+          _noteController.text = result.merchantName!;
+          filledFields.add('catatan');
+        }
+        if (result.suggestedCategoryKeywords.isNotEmpty && _categories.isNotEmpty) {
+          final matched = _matchCategory(result.suggestedCategoryKeywords);
+          if (matched != null) {
+            _selectedCategoryId = matched.id;
+            filledFields.add('kategori');
+          }
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Scan struk berhasil! Terisi otomatis: .')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memindai teks struk: ')),
+      );
+    } finally {
+      if (mounted) setState(() => _scanningReceipt = false);
+    }
+  }
+
+  TransactionCategoryOption? _matchCategory(List<String> keywords) {
+    for (final category in _categories) {
+      final name = category.name.toLowerCase();
+      if (keywords.any((kw) => name.contains(kw))) return category;
+    }
+    return null;
   }
 
   Future<void> _submit() async {
@@ -342,6 +403,86 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                       },
               ),
               const SizedBox(height: 16),
+
+              // Kartu Scan Struk Otomatis OCR (A12) khusus mode Pengeluaran
+              if (isExpense) ...[
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3EFE6),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFD9D0BE)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.document_scanner_outlined,
+                            color: AppPalette.darkInk,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Scan Struk Otomatis (OCR)',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          if (_scanningReceipt)
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Ambil foto struk untuk mengisi nominal, tanggal, dan catatan secara otomatis.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: const Color(0xFF5C5852),
+                            ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.tonalIcon(
+                              onPressed: (_submitting || _scanningReceipt)
+                                  ? null
+                                  : () => _pickReceiptImage(
+                                        ImageSource.camera,
+                                        autoScanOcr: true,
+                                      ),
+                              icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                              label: const Text('Scan Kamera'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton.tonalIcon(
+                              onPressed: (_submitting || _scanningReceipt)
+                                  ? null
+                                  : () => _pickReceiptImage(
+                                        ImageSource.gallery,
+                                        autoScanOcr: true,
+                                      ),
+                              icon: const Icon(Icons.photo_library_outlined, size: 18),
+                              label: const Text('Scan Galeri'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
 
               if (_errorMessage != null) ...[
                 Container(
