@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -364,6 +365,34 @@ class ApiClient {
 
   Future yearlyAnalytics(String sessionToken, {required int year}) async {
     return _get('/analytics/yearly?year=$year', sessionToken);
+  }
+
+  /// Unduh file laporan (CSV/PDF) dari backend.
+  Future<({Uint8List bytes, String fileName})> exportReport(
+    String sessionToken, {
+    required String format,
+    required String period,
+    required int year,
+    int? month,
+  }) async {
+    final query = StringBuffer(
+      '/reports/export?format=$format&period=$period&year=$year',
+    );
+    if (month != null) query.write('&month=$month');
+    final response = await _client.get(
+      Uri.parse('$_baseUrl$query'),
+      headers: _headers(sessionToken),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      _decode(response); // melempar ApiException dengan pesan backend
+      throw ApiException(response.statusCode, 'Ekspor laporan gagal.');
+    }
+    final disposition = response.headers['content-disposition'] ?? '';
+    final match = RegExp(r'filename="([^"]+)"').firstMatch(disposition);
+    return (
+      bytes: response.bodyBytes,
+      fileName: match?.group(1) ?? 'sakuku-laporan.$format',
+    );
   }
 
   Map<String, String> _headers(String? sessionToken) {

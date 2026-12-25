@@ -6,6 +6,7 @@ import '../../../core/theme/finance_widgets.dart';
 import '../../../core/config/api_config.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../category/admin_category_screen.dart';
+import '../../reports/export_report_screen.dart';
 import '../../category/category_screen.dart';
 import '../../notifications/presentation/daily_reminder_settings.dart';
 import '../../notifications/presentation/notification_listener_settings.dart';
@@ -98,6 +99,24 @@ class SettingsScreen extends StatelessWidget {
                     context,
                     MaterialPageRoute<void>(
                       builder: (_) => CategoryScreen(token: auth.sessionToken!),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.download_outlined),
+                  title: const Text('Ekspor laporan'),
+                  subtitle: const Text(
+                    'Unduh laporan bulanan/tahunan ke PDF atau CSV',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          ExportReportScreen(token: auth.sessionToken!),
                     ),
                   ),
                 ),

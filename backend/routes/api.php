@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\FirebaseAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\InsightsController;
+use App\Http\Controllers\Api\V1\ReportExportController;
 use App\Http\Controllers\Api\V1\TransactionController;
 use App\Http\Controllers\Api\V1\TransactionSyncController;
 // danies
@@ -58,6 +59,7 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     });
 
     Route::get('/home', [HomeController::class, 'show']);
+    Route::get('/reports/export', [ReportExportController::class, 'export']);
     Route::get('/insights', [InsightsController::class, 'index']);
 
     Route::post('/transactions/sync', [TransactionSyncController::class, 'store']);

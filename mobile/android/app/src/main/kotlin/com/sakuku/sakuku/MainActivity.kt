@@ -4,12 +4,16 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.provider.Settings
 import java.io.ByteArrayOutputStream
 import java.util.Locale
@@ -97,6 +101,44 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "sakuku/files"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "saveToDownloads" -> {
+                    val fileName = call.argument<String>("fileName")
+                    val mimeType = call.argument<String>("mimeType")
+                    val bytes = call.argument<ByteArray>("bytes")
+                    if (fileName == null || mimeType == null || bytes == null) {
+                        result.error("invalid_args", "Data file tidak lengkap.", null)
+                    } else {
+                        try {
+                            result.success(saveToDownloads(fileName, mimeType, bytes)?.toString())
+                        } catch (error: Exception) {
+                            result.error("save_failed", error.message, null)
+                        }
+                    }
+                }
+                "shareFile" -> {
+                    val uri = call.argument<String>("uri")
+                    val mimeType = call.argument<String>("mimeType")
+                    if (uri == null || mimeType == null) {
+                        result.error("invalid_args", "Data file tidak lengkap.", null)
+                    } else {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = mimeType
+                            putExtra(Intent.EXTRA_STREAM, Uri.parse(uri))
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(intent, "Bagikan laporan"))
+                        result.success(true)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "sakuku/notification_listener_events"
@@ -122,6 +164,30 @@ class MainActivity : FlutterActivity() {
                 }
             }
         )
+    }
+
+    private fun saveToDownloads(fileName: String, mimeType: String, bytes: ByteArray): Uri? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                ?: throw IllegalStateException("Penyimpanan tidak tersedia.")
+            val file = java.io.File(dir, fileName)
+            file.writeBytes(bytes)
+            return Uri.fromFile(file)
+        }
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(MediaStore.Downloads.MIME_TYPE, mimeType)
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: throw IllegalStateException("Gagal membuat file di folder Download.")
+        contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            ?: throw IllegalStateException("Gagal menulis file laporan.")
+        values.clear()
+        values.put(MediaStore.Downloads.IS_PENDING, 0)
+        contentResolver.update(uri, values, null, null)
+        return uri
     }
 
     @Suppress("DEPRECATION")
