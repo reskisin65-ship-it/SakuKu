@@ -36,7 +36,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     _loadCategories();
   }
 
-    // F09: pilihan filter
+  // F09: pilihan filter
   DateTimeRange? _range;
   int? _walletId;
   int? _categoryId;
@@ -75,60 +75,241 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     }
   }
 
-  Widget _filterRow() {
+  bool get _hasActiveFilter =>
+      _range != null || _walletId != null || _categoryId != null;
+
+  String _shortDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  Widget _filterCard() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        spacing: 12,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          OutlinedButton.icon(
-            onPressed: _pickRange,
-            icon: const Icon(Icons.date_range),
-            label: Text(
-              _range == null
-                  ? 'Tanggal'
-                  : '${_day(_range!.start)} - ${_day(_range!.end)}',
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppPalette.surface,
+          borderRadius: BorderRadius.circular(AppRadius.medium),
+          border: Border.all(color: AppPalette.surfaceHigh),
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppPalette.lavenderSoft,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                children: [
+                  _typeSegment('Semua', null),
+                  _typeSegment('Pengeluaran', 'pengeluaran'),
+                  _typeSegment('Pendapatan', 'pendapatan'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: _datePill()),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _dropdownPill<int?>(
+                    icon: Icons.account_balance_wallet_outlined,
+                    value: _walletId,
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Semua dompet'),
+                      ),
+                      for (final wallet in widget.wallets)
+                        DropdownMenuItem(
+                          value: wallet.id,
+                          child: Text(wallet.name),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      _walletId = value;
+                      _load();
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _dropdownPill<int?>(
+                    icon: Icons.category_outlined,
+                    value: _categoryId,
+                    items: [
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('Semua kategori'),
+                      ),
+                      for (final category in _categories)
+                        DropdownMenuItem(
+                          value: category.id,
+                          child: Text(category.name),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      _categoryId = value;
+                      _load();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  height: 44,
+                  child: TextButton.icon(
+                    onPressed: _hasActiveFilter
+                        ? () {
+                            _range = null;
+                            _walletId = null;
+                            _categoryId = null;
+                            _load();
+                          }
+                        : null,
+                    icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                    label: const Text('Reset'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppPalette.roseInk,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _typeSegment(String label, String? typeValue) {
+    final selected = _filterType == typeValue;
+    return Expanded(
+      child: Material(
+        color: selected ? AppPalette.lavender : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () {
+            setState(() => _filterType = typeValue);
+            _load();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Plus Jakarta Sans',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : AppPalette.muted,
+              ),
             ),
           ),
-          DropdownButton<int?>(
-            value: _walletId,
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Semua dompet')),
-              for (final wallet in widget.wallets)
-                DropdownMenuItem(value: wallet.id, child: Text(wallet.name)),
-            ],
-            onChanged: (value) {
-              _walletId = value;
-              _load();
-            },
-          ),
-          DropdownButton<int?>(
-            value: _categoryId,
-            items: [
-              const DropdownMenuItem(
-                value: null,
-                child: Text('Semua kategori'),
+        ),
+      ),
+    );
+  }
+
+  BoxDecoration _pillDecoration(bool active) {
+    return BoxDecoration(
+      color: active ? AppPalette.mint : AppPalette.surface,
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(
+        color: active ? AppPalette.primary : AppPalette.border,
+      ),
+    );
+  }
+
+  Widget _datePill() {
+    final active = _range != null;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: _pickRange,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: _pillDecoration(active),
+          child: Row(
+            children: [
+              Icon(
+                Icons.date_range_rounded,
+                size: 18,
+                color: active ? AppPalette.primaryDark : AppPalette.muted,
               ),
-              for (final category in _categories)
-                DropdownMenuItem(
-                  value: category.id,
-                  child: Text(category.name),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _range == null
+                      ? 'Tanggal'
+                      : '${_shortDate(_range!.start)} - ${_shortDate(_range!.end)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: active ? AppPalette.primaryDark : AppPalette.ink,
+                  ),
                 ),
+              ),
             ],
-            onChanged: (value) {
-              _categoryId = value;
-              _load();
-            },
           ),
-          TextButton(
-            onPressed: () {
-              _range = null;
-              _walletId = null;
-              _categoryId = null;
-              _load();
-            },
-            child: const Text('Reset'),
+        ),
+      ),
+    );
+  }
+
+  Widget _dropdownPill<T>({
+    required IconData icon,
+    required T value,
+    required List<DropdownMenuItem<T>> items,
+    required ValueChanged<T?> onChanged,
+  }) {
+    final active = value != null;
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.only(left: 12, right: 6),
+      decoration: _pillDecoration(active),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 18,
+            color: active ? AppPalette.primaryDark : AppPalette.muted,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<T>(
+                value: value,
+                isExpanded: true,
+                isDense: true,
+                icon: const Icon(Icons.expand_more_rounded, size: 20),
+                borderRadius: BorderRadius.circular(AppRadius.small),
+                style: TextStyle(
+                  fontFamily: 'Plus Jakarta Sans',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: active ? AppPalette.primaryDark : AppPalette.ink,
+                ),
+                items: items,
+                onChanged: onChanged,
+              ),
+            ),
           ),
         ],
       ),
@@ -141,7 +322,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
       _error = null;
     });
     try {
-            final data = await widget.repository.list(
+      final data = await widget.repository.list(
         type: _filterType,
         filters: _filters,
       );
@@ -159,7 +340,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     }
   }
 
-    // F09: detail transaksi
+  // F09: detail transaksi
   void _showDetail(TransactionItemModel item) {
     final date = item.transactionDate;
     showDialog<void>(
@@ -204,6 +385,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
       ),
     );
   }
+
   Future<void> _deleteItem(TransactionItemModel item) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -327,7 +509,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
         buffer.write('.');
       }
     }
-        return formatRupiah(value.abs());
+    return formatRupiah(value.abs());
   }
 
   @override
@@ -347,19 +529,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _filterChip('Semua', null),
-                _filterChip('Pengeluaran', 'pengeluaran'),
-                _filterChip('Pendapatan', 'pendapatan'),
-              ],
-            ),
-          ),
-          _filterRow(),
+          _filterCard(),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -411,7 +581,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                                         : const Color(0xFFD63031),
                                   ),
                                 ),
-                                                                IconButton(
+                                IconButton(
                                   visualDensity: VisualDensity.compact,
                                   tooltip: 'Detail',
                                   icon: const Icon(Icons.info_outline),
@@ -537,18 +707,6 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _filterChip(String label, String? typeValue) {
-    final selected = _filterType == typeValue;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) {
-        setState(() => _filterType = typeValue);
-        _load();
-      },
     );
   }
 
