@@ -94,8 +94,8 @@ class TransactionItemModel {
       receiptPath: json['receipt_path']?.toString(),
       receiptUrl: _resolveReceiptUrl(json['receipt_url']?.toString()),
       source: (json['source'] ?? 'manual').toString(),
-      walletName: wallet?['name']?.toString(),
-      categoryName: category?['name']?.toString(),
+            walletName: (json['wallet_name'] ?? wallet?['name'])?.toString(),
+      categoryName: (json['category_name'] ?? category?['name'])?.toString(),
       categoryIcon: category?['icon']?.toString(),
     );
   }

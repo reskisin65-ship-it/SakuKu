@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
+import '../../../core/config/api_config.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../category/category_screen.dart';
 import '../../notifications/presentation/daily_reminder_settings.dart';
@@ -41,6 +42,17 @@ class SettingsScreen extends StatelessWidget {
                         radius: 28,
                         backgroundColor: AppPalette.darkInk,
                         foregroundColor: Colors.white,
+                                                foregroundImage: auth.user?.photoUrl == null
+                            ? null
+                            : NetworkImage(
+                                Uri.parse(ApiConfig.baseUrl)
+                                    .resolve(
+                                      auth.user!.photoUrl!.startsWith('http')
+                                          ? auth.user!.photoUrl!
+                                          : '/${auth.user!.photoUrl}',
+                                    )
+                                    .toString(),
+                              ),
                         child: Text(
                           _initials(auth.user?.name),
                           style: Theme.of(context).textTheme.titleLarge

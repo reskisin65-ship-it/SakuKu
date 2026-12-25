@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../budget/data/budget_controller.dart';
 import '../../wallet/data/wallet_models.dart';
+import '../../wallet/data/wallet_format.dart';
 import '../data/transaction_models.dart';
 import '../data/transaction_repository.dart';
 import 'transaction_form_screen.dart';
@@ -32,6 +33,106 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
   void initState() {
     super.initState();
     _load();
+    _loadCategories();
+  }
+
+    // F09: pilihan filter
+  DateTimeRange? _range;
+  int? _walletId;
+  int? _categoryId;
+  List<TransactionCategoryOption> _categories = [];
+
+  String _day(DateTime date) => date.toIso8601String().substring(0, 10);
+
+  Map<String, String> get _filters => {
+    if (_walletId != null) 'wallet_id': '$_walletId',
+    if (_categoryId != null) 'category_id': '$_categoryId',
+    if (_range != null) 'from': _day(_range!.start),
+    if (_range != null) 'to': _day(_range!.end),
+  };
+
+  Future<void> _pickRange() async {
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      initialDateRange: _range,
+    );
+    if (range == null) return;
+    _range = range;
+    await _load();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final result = [
+        ...await widget.repository.getCategories('pengeluaran'),
+        ...await widget.repository.getCategories('pendapatan'),
+      ];
+      if (mounted) setState(() => _categories = result);
+    } catch (_) {
+      // Daftar transaksi tetap tampil walau kategori gagal dimuat
+    }
+  }
+
+  Widget _filterRow() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Wrap(
+        spacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _pickRange,
+            icon: const Icon(Icons.date_range),
+            label: Text(
+              _range == null
+                  ? 'Tanggal'
+                  : '${_day(_range!.start)} - ${_day(_range!.end)}',
+            ),
+          ),
+          DropdownButton<int?>(
+            value: _walletId,
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Semua dompet')),
+              for (final wallet in widget.wallets)
+                DropdownMenuItem(value: wallet.id, child: Text(wallet.name)),
+            ],
+            onChanged: (value) {
+              _walletId = value;
+              _load();
+            },
+          ),
+          DropdownButton<int?>(
+            value: _categoryId,
+            items: [
+              const DropdownMenuItem(
+                value: null,
+                child: Text('Semua kategori'),
+              ),
+              for (final category in _categories)
+                DropdownMenuItem(
+                  value: category.id,
+                  child: Text(category.name),
+                ),
+            ],
+            onChanged: (value) {
+              _categoryId = value;
+              _load();
+            },
+          ),
+          TextButton(
+            onPressed: () {
+              _range = null;
+              _walletId = null;
+              _categoryId = null;
+              _load();
+            },
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -40,7 +141,10 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
       _error = null;
     });
     try {
-      final data = await widget.repository.list(type: _filterType);
+            final data = await widget.repository.list(
+        type: _filterType,
+        filters: _filters,
+      );
       if (!mounted) return;
       setState(() {
         _items = data;
@@ -55,6 +159,51 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     }
   }
 
+    // F09: detail transaksi
+  void _showDetail(TransactionItemModel item) {
+    final date = item.transactionDate;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Detail Transaksi'),
+        content: Text(
+          'Jenis: ${_typeLabel(item.type)}\n'
+          'Nominal: ${formatRupiah(item.amount)}\n'
+          'Kategori: ${item.categoryName ?? '-'}\n'
+          'Dompet: ${item.walletName ?? '-'}\n'
+          'Tanggal: ${date.day}/${date.month}/${date.year}\n'
+          'Catatan: ${item.note ?? '-'}',
+        ),
+        actions: [
+          if (item.hasReceipt)
+            TextButton(
+              onPressed: () => _showReceiptDialog(item.receiptUrl!),
+              child: const Text('Struk'),
+            ),
+          if (item.isEditable)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _editItem(item);
+              },
+              child: const Text('Ubah'),
+            ),
+          if (item.isEditable)
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _deleteItem(item);
+              },
+              child: const Text('Hapus'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
   Future<void> _deleteItem(TransactionItemModel item) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -178,7 +327,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
         buffer.write('.');
       }
     }
-    return 'Rp${buffer.toString()}';
+        return formatRupiah(value.abs());
   }
 
   @override
@@ -210,6 +359,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
               ],
             ),
           ),
+          _filterRow(),
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
@@ -261,7 +411,12 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
                                         : const Color(0xFFD63031),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
+                                                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  tooltip: 'Detail',
+                                  icon: const Icon(Icons.info_outline),
+                                  onPressed: () => _showDetail(item),
+                                ),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:

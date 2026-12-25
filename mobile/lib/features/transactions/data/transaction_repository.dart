@@ -29,8 +29,16 @@ class TransactionRepository {
   }
 
   /// Mengambil daftar transaksi terbaru milik pengguna
-  Future<List<TransactionItemModel>> list({String? type}) async {
-    final response = await _apiClient.transactions(_token(), type: type);
+    Future<List<TransactionItemModel>> list({
+    String? type,
+    Map<String, String> filters = const {},
+  }) async {
+    final response = await _apiClient.transactions(
+      _token(),
+      type: type,
+      filters: filters,
+    );
+
     final data = response['data'] as Map<String, dynamic>? ?? {};
     final list = data['transactions'] as List<dynamic>? ?? [];
 
