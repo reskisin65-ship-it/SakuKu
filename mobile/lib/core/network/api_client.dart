@@ -209,6 +209,23 @@ class ApiClient {
   Future<void> deleteAdminCategory(String sessionToken, int id) =>
       _delete('/admin/categories/$id', sessionToken);
 
+  // Kelola pengguna dan statistik, khusus Admin
+  Future<Map<String, dynamic>> adminUsers(String sessionToken) async {
+    return _get('/admin/users', sessionToken);
+  }
+
+  Future<void> setAdminUserActive(
+    String sessionToken,
+    int id,
+    bool isActive,
+  ) async {
+    await _put('/admin/users/$id', {'is_active': isActive}, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> adminStatistics(String sessionToken) async {
+    return _get('/admin/statistics', sessionToken);
+  }
+
   Future<Map<String, dynamic>> home(
     String sessionToken,
     int month,

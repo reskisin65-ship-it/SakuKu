@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminCategoryController;
+use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -56,6 +57,9 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
         Route::post('/admin/categories', [AdminCategoryController::class, 'store']);
         Route::put('/admin/categories/{id}', [AdminCategoryController::class, 'update']);
         Route::delete('/admin/categories/{id}', [AdminCategoryController::class, 'destroy']);
+        Route::get('/admin/users', [AdminUserController::class, 'index']);
+        Route::put('/admin/users/{id}', [AdminUserController::class, 'update']);
+        Route::get('/admin/statistics', [AdminUserController::class, 'statistics']);
     });
 
     Route::get('/home', [HomeController::class, 'show']);

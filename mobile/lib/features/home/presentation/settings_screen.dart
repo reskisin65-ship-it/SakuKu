@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
 import '../../../core/config/api_config.dart';
 import '../../auth/data/auth_controller.dart';
+import '../../admin/admin_users_screen.dart';
 import '../../category/admin_category_screen.dart';
 import '../../reports/export_report_screen.dart';
 import '../../category/category_screen.dart';
@@ -136,6 +137,26 @@ class SettingsScreen extends StatelessWidget {
                       MaterialPageRoute<void>(
                         builder: (_) =>
                             AdminCategoryScreen(token: auth.sessionToken!),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.people_outline),
+                    title: const Text('Pengguna & statistik (Admin)'),
+                    subtitle: const Text(
+                      'Lihat pengguna, nonaktifkan akun, dan statistik aplikasi',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => AdminUsersScreen(
+                          token: auth.sessionToken!,
+                          currentUserId: auth.user!.id,
+                        ),
                       ),
                     ),
                   ),
