@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminCategoryController;
 use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -47,6 +48,14 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::post('/categories', [CategoryController::class, 'store']);
     Route::put('/categories/{id}', [CategoryController::class, 'update']);
     Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+
+    // Kategori bawaan hanya dikelola Admin
+    Route::middleware('admin')->group(function () {
+        Route::get('/admin/categories', [AdminCategoryController::class, 'index']);
+        Route::post('/admin/categories', [AdminCategoryController::class, 'store']);
+        Route::put('/admin/categories/{id}', [AdminCategoryController::class, 'update']);
+        Route::delete('/admin/categories/{id}', [AdminCategoryController::class, 'destroy']);
+    });
 
     Route::get('/home', [HomeController::class, 'show']);
     Route::get('/insights', [InsightsController::class, 'index']);

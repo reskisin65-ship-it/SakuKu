@@ -21,6 +21,7 @@ final class CategoryResource extends JsonResource
             'icon' => $this->icon,
             'color' => $this->color,
             'is_default' => (bool) $this->is_default,
+            'is_archived' => (bool) $this->is_archived,
         ];
     }
 }

@@ -31,7 +31,7 @@ class ApiClient {
     return _get('/me', sessionToken);
   }
 
-      // Unggah foto profil
+  // Unggah foto profil
   Future<Map<String, dynamic>> uploadPhoto(
     String sessionToken,
     String path,
@@ -48,9 +48,8 @@ class ApiClient {
     return _decode(await http.Response.fromStream(await _client.send(request)));
   }
 
-  
-    // Ubah nama profil
-    Future<Map<String, dynamic>> updateProfile(
+  // Ubah nama profil
+  Future<Map<String, dynamic>> updateProfile(
     String sessionToken,
     String name,
     String currency,
@@ -190,6 +189,25 @@ class ApiClient {
   Future<void> deleteCategory(String sessionToken, int id) =>
       _delete('/categories/$id', sessionToken);
 
+  // Kategori bawaan, khusus Admin
+  Future<Map<String, dynamic>> adminCategories(
+    String sessionToken,
+    String type,
+  ) async {
+    return _get('/admin/categories?type=$type', sessionToken);
+  }
+
+  Future<void> saveAdminCategory(
+    String sessionToken,
+    Map<String, dynamic> body, [
+    int? id,
+  ]) => id == null
+      ? _post('/admin/categories', body, sessionToken)
+      : _put('/admin/categories/$id', body, sessionToken);
+
+  Future<void> deleteAdminCategory(String sessionToken, int id) =>
+      _delete('/admin/categories/$id', sessionToken);
+
   Future<Map<String, dynamic>> home(
     String sessionToken,
     int month,
@@ -254,17 +272,14 @@ class ApiClient {
 
   // === FITUR DENIS: F06 & F07 (Transaksi Pendapatan & Pengeluaran + Foto Struk) ===
 
-  Future transactionCategories(
-    String sessionToken, {
-    String? type,
-  }) async {
+  Future transactionCategories(String sessionToken, {String? type}) async {
     final query = type == null ? '' : '?type=${Uri.encodeQueryComponent(type)}';
     return _get('/categories$query', sessionToken);
   }
 
   Future transactions(
     String sessionToken, {
-        String? type,
+    String? type,
     Map<String, String> filters = const {},
   }) async {
     final params = {...filters, if (type != null) 'type': type};
@@ -301,10 +316,7 @@ class ApiClient {
     );
   }
 
-  Future deleteTransaction(
-    String sessionToken,
-    int transactionId,
-  ) async {
+  Future deleteTransaction(String sessionToken, int transactionId) async {
     return _delete('/transactions/$transactionId', sessionToken);
   }
 
@@ -350,10 +362,7 @@ class ApiClient {
     return _get('/insights?month=$month&year=$year', sessionToken);
   }
 
-  Future yearlyAnalytics(
-    String sessionToken, {
-    required int year,
-  }) async {
+  Future yearlyAnalytics(String sessionToken, {required int year}) async {
     return _get('/analytics/yearly?year=$year', sessionToken);
   }
 
