@@ -82,6 +82,27 @@ class SettingsScreen extends StatelessWidget {
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: AppPalette.ink),
                             ),
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppPalette.darkInk,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                auth.user?.role == 'admin'
+                                    ? 'Admin'
+                                    : 'Pengguna',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -90,73 +111,68 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.category_outlined),
-                  title: const Text('Kategori pribadi'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => CategoryScreen(token: auth.sessionToken!),
-                    ),
+              const SizedBox(height: 22),
+              const FinanceSectionHeading(title: 'Keuangan'),
+              const SizedBox(height: 10),
+              _SettingsMenuTile(
+                icon: Icons.category_outlined,
+                iconBackground: AppPalette.mint,
+                iconColor: AppPalette.mintInk,
+                title: 'Kategori pribadi',
+                subtitle: 'Kategori buatanmu sendiri untuk transaksi',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => CategoryScreen(token: auth.sessionToken!),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.download_outlined),
-                  title: const Text('Ekspor laporan'),
-                  subtitle: const Text(
-                    'Unduh laporan bulanan/tahunan ke PDF atau CSV',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          ExportReportScreen(token: auth.sessionToken!),
-                    ),
+              const SizedBox(height: 10),
+              _SettingsMenuTile(
+                icon: Icons.download_outlined,
+                iconBackground: AppPalette.peach,
+                iconColor: AppPalette.peachInk,
+                title: 'Ekspor laporan',
+                subtitle: 'Unduh laporan bulanan/tahunan ke PDF atau CSV',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ExportReportScreen(token: auth.sessionToken!),
                   ),
                 ),
               ),
               if (auth.user?.role == 'admin') ...[
-                const SizedBox(height: 12),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.admin_panel_settings_outlined),
-                    title: const Text('Kategori bawaan (Admin)'),
-                    subtitle: const Text(
-                      'Kategori yang tersedia untuk semua pengguna',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) =>
-                            AdminCategoryScreen(token: auth.sessionToken!),
-                      ),
+                const SizedBox(height: 22),
+                const FinanceSectionHeading(title: 'Admin'),
+                const SizedBox(height: 10),
+                _SettingsMenuTile(
+                  icon: Icons.admin_panel_settings_outlined,
+                  iconBackground: AppPalette.lavender,
+                  iconColor: Colors.white,
+                  title: 'Kategori bawaan',
+                  subtitle: 'Kategori yang tersedia untuk semua pengguna',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          AdminCategoryScreen(token: auth.sessionToken!),
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.people_outline),
-                    title: const Text('Pengguna & statistik (Admin)'),
-                    subtitle: const Text(
-                      'Lihat pengguna, nonaktifkan akun, dan statistik aplikasi',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => AdminUsersScreen(
-                          token: auth.sessionToken!,
-                          currentUserId: auth.user!.id,
-                        ),
+                const SizedBox(height: 10),
+                _SettingsMenuTile(
+                  icon: Icons.people_outline,
+                  iconBackground: AppPalette.pink,
+                  iconColor: AppPalette.roseInk,
+                  title: 'Pengguna & statistik',
+                  subtitle: 'Lihat pengguna, nonaktifkan akun, dan statistik aplikasi',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => AdminUsersScreen(
+                        token: auth.sessionToken!,
+                        currentUserId: auth.user!.id,
                       ),
                     ),
                   ),
@@ -222,5 +238,45 @@ class SettingsScreen extends StatelessWidget {
       return 'S';
     }
     return parts.take(2).map((part) => part[0].toUpperCase()).join();
+  }
+}
+
+/// Baris menu Pengaturan dengan lencana ikon berwarna agar seragam.
+class _SettingsMenuTile extends StatelessWidget {
+  const _SettingsMenuTile({
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: iconBackground,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: iconColor, size: 22),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
   }
 }

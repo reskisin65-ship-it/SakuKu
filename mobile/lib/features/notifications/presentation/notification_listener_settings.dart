@@ -672,11 +672,9 @@ class NotificationSourcePresetTile extends StatelessWidget {
       child: Column(
         children: [
           SwitchListTile(
-            secondary: _AppIcon(
-              bytes: installedApp?.iconBytes,
-              fallback: source.kind == NotificationSourceKind.bank
-                  ? Icons.account_balance_outlined
-                  : Icons.account_balance_wallet_outlined,
+            secondary: _PresetLogo(
+              source: source,
+              iconBytes: installedApp?.iconBytes,
             ),
             title: Text(source.label),
             subtitle: Text(
@@ -792,6 +790,79 @@ class _CustomSourceTile extends StatelessWidget {
               onChanged: onChanged,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Logo sumber pencatatan: ikon asli aplikasi bila terpasang di perangkat,
+/// kalau tidak, lencana warna merek dengan nama singkatnya.
+class _PresetLogo extends StatelessWidget {
+  const _PresetLogo({required this.source, required this.iconBytes});
+
+  final NotificationSource source;
+  final Uint8List? iconBytes;
+
+  static const _brands = <String, (Color, String)>{
+    'bca': (Color(0xFF0066AE), 'BCA'),
+    'bri': (Color(0xFF00529C), 'BRI'),
+    'bni': (Color(0xFFF15A23), 'BNI'),
+    'mandiri': (Color(0xFF003D79), 'Livin'),
+    'seabank': (Color(0xFFFF6B35), 'Sea'),
+    'jago': (Color(0xFFFF7A00), 'Jago'),
+    'blu': (Color(0xFF00AEEF), 'blu'),
+    'permata': (Color(0xFF00A651), 'Permata'),
+    'cimb': (Color(0xFFED1C24), 'CIMB'),
+    'danamon': (Color(0xFFF58220), 'Danamon'),
+    'btn': (Color(0xFF005BAA), 'BTN'),
+    'bsi': (Color(0xFF00A39A), 'BSI'),
+    'dana': (Color(0xFF108EE9), 'DANA'),
+    'ovo': (Color(0xFF4C3494), 'OVO'),
+    'gopay': (Color(0xFF00AED6), 'GoPay'),
+    'shopeepay': (Color(0xFFEE4D2D), 'Shopee'),
+    'linkaja': (Color(0xFFE31E24), 'LinkAja'),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (iconBytes != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.memory(
+          iconBytes!,
+          width: 42,
+          height: 42,
+          errorBuilder: (context, error, stackTrace) => _badge(),
+        ),
+      );
+    }
+    return _badge();
+  }
+
+  Widget _badge() {
+    final brand = _brands[source.id];
+    final color = brand?.$1 ?? AppPalette.primary;
+    final label = brand?.$2 ?? source.label;
+    return Container(
+      width: 42,
+      height: 42,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          maxLines: 1,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
     );
