@@ -412,6 +412,57 @@ class ApiClient {
     );
   }
 
+  // === FITUR DENIS: A03 (Catatan Utang & Piutang) ===
+
+  Future<Map<String, dynamic>> debts(
+    String sessionToken, {
+    String? type,
+    String? status,
+  }) async {
+    final params = <String, String>{
+      if (type != null && type.isNotEmpty) 'type': type,
+      if (status != null && status.isNotEmpty) 'status': status,
+    };
+    final query = params.isEmpty ? '' : '?${Uri(queryParameters: params).query}';
+    return _get('/debts$query', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> createDebt(
+    String sessionToken,
+    Map<String, dynamic> body,
+  ) async {
+    return _post('/debts', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> updateDebt(
+    String sessionToken,
+    int debtId,
+    Map<String, dynamic> body,
+  ) async {
+    return _put('/debts/$debtId', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> deleteDebt(
+    String sessionToken,
+    int debtId,
+  ) async {
+    return _delete('/debts/$debtId', sessionToken);
+  }
+
+  Future<Map<String, dynamic>> payDebtInstallment(
+    String sessionToken,
+    int debtId,
+    Map<String, dynamic> body,
+  ) async {
+    return _post('/debts/$debtId/payments', body, sessionToken);
+  }
+
+  Future<Map<String, dynamic>> settleDebt(
+    String sessionToken,
+    int debtId,
+  ) async {
+    return _post('/debts/$debtId/settle', null, sessionToken);
+  }
   Map<String, String> _headers(String? sessionToken) {
     return {
       'Accept': 'application/json',

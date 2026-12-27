@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AnalyticsController;
 use App\Http\Controllers\Api\V1\BudgetController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\DebtController;
 use App\Http\Controllers\Api\V1\DeviceTokenController;
 use App\Http\Controllers\Api\V1\FirebaseAuthController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -78,4 +79,12 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     // === FITUR DENIS: F10 & F11 (Dashboard Bulanan & Tahunan) ===
     Route::get('/analytics/monthly', [AnalyticsController::class, 'monthly']);
     Route::get('/analytics/yearly', [AnalyticsController::class, 'yearly']);
+
+    // === FITUR DENIS: A03 (Catatan Utang & Piutang) ===
+    Route::get('/debts', [DebtController::class, 'index']);
+    Route::post('/debts', [DebtController::class, 'store']);
+    Route::put('/debts/{id}', [DebtController::class, 'update']);
+    Route::delete('/debts/{id}', [DebtController::class, 'destroy']);
+    Route::post('/debts/{id}/payments', [DebtController::class, 'storePayment']);
+    Route::post('/debts/{id}/settle', [DebtController::class, 'settle']);
 });

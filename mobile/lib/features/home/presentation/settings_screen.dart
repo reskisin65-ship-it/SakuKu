@@ -7,6 +7,7 @@ import '../../../core/config/api_config.dart';
 import '../../auth/data/auth_controller.dart';
 import '../../admin/admin_users_screen.dart';
 import '../../category/admin_category_screen.dart';
+import '../../debts/presentation/debt_list_screen.dart';
 import '../../reports/export_report_screen.dart';
 import '../../category/category_screen.dart';
 import '../../notifications/presentation/daily_reminder_settings.dart';
@@ -139,6 +140,20 @@ class SettingsScreen extends StatelessWidget {
                   MaterialPageRoute<void>(
                     builder: (_) =>
                         ExportReportScreen(token: auth.sessionToken!),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _SettingsMenuTile(
+                icon: Icons.handshake_outlined,
+                iconBackground: AppPalette.blue,
+                iconColor: AppPalette.blueInk,
+                title: 'Catatan utang & piutang',
+                subtitle: 'Pantau pinjaman, tagihan, jatuh tempo, dan cicilan',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => DebtListScreen(token: auth.sessionToken!),
                   ),
                 ),
               ),
