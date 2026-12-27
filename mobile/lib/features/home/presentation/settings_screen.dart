@@ -9,6 +9,7 @@ import '../../admin/admin_users_screen.dart';
 import '../../category/admin_category_screen.dart';
 import '../../debts/presentation/debt_list_screen.dart';
 import '../../reports/export_report_screen.dart';
+import '../../shortcuts/presentation/widget_shortcut_settings_screen.dart';
 import '../../category/category_screen.dart';
 import '../../notifications/presentation/daily_reminder_settings.dart';
 import '../../notifications/presentation/notification_listener_settings.dart';
@@ -154,6 +155,20 @@ class SettingsScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute<void>(
                     builder: (_) => DebtListScreen(token: auth.sessionToken!),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _SettingsMenuTile(
+                icon: Icons.widgets_outlined,
+                iconBackground: AppPalette.peach,
+                iconColor: AppPalette.peachInk,
+                title: 'Widget & jalan pintas',
+                subtitle: 'Ringkasan saldo di layar utama dan pintasan catat transaksi',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const WidgetShortcutSettingsScreen(),
                   ),
                 ),
               ),

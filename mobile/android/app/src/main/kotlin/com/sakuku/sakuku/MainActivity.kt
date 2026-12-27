@@ -1,6 +1,11 @@
 package com.sakuku.sakuku
 
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
 import android.content.pm.ApplicationInfo
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
 import android.content.pm.PackageManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -48,8 +53,98 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private var shortcutChannel: MethodChannel? = null
+    private var pendingQuickAction: String? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        pendingQuickAction = intent?.getStringExtra(SakuKuSummaryWidgetProvider.EXTRA_QUICK_ACTION)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val action = intent.getStringExtra(SakuKuSummaryWidgetProvider.EXTRA_QUICK_ACTION)
+        if (!action.isNullOrBlank()) {
+            pendingQuickAction = action
+            shortcutChannel?.invokeMethod("onQuickAction", action)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        val channel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "sakuku/shortcuts_widget"
+        )
+        shortcutChannel = channel
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "consumeInitialQuickAction" -> {
+                    val action = pendingQuickAction
+                    pendingQuickAction = null
+                    result.success(action)
+                }
+                "updateWidgetSummary" -> {
+                    val balanceText = call.argument<String>("balanceText") ?: "Rp0"
+                    val summaryText = call.argument<String>("summaryText") ?: "Masuk: Rp0  •  Keluar: Rp0"
+                    val periodText = call.argument<String>("periodText") ?: "Bulan Ini"
+                    getSharedPreferences(SakuKuSummaryWidgetProvider.PREFS_NAME, MODE_PRIVATE)
+                        .edit()
+                        .putString("balance_text", balanceText)
+                        .putString("summary_text", summaryText)
+                        .putString("period_text", periodText)
+                        .apply()
+                    SakuKuSummaryWidgetProvider.updateAllWidgets(this)
+                    result.success(true)
+                }
+                "requestPinWidget" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        val manager = AppWidgetManager.getInstance(this)
+                        val provider = ComponentName(this, SakuKuSummaryWidgetProvider::class.java)
+                        if (manager.isRequestPinAppWidgetSupported) {
+                            manager.requestPinAppWidget(provider, null, null)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    } else {
+                        result.success(false)
+                    }
+                }
+                "refreshDynamicShortcuts" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                        val shortcutManager = getSystemService(ShortcutManager::class.java)
+                        val expenseShortcut = ShortcutInfo.Builder(this, "dynamic_add_expense")
+                            .setShortLabel("Pengeluaran")
+                            .setLongLabel("Catat Pengeluaran")
+                            .setIcon(Icon.createWithResource(this, android.R.drawable.ic_input_add))
+                            .setIntent(
+                                Intent(this, MainActivity::class.java).apply {
+                                    action = Intent.ACTION_VIEW
+                                    putExtra(SakuKuSummaryWidgetProvider.EXTRA_QUICK_ACTION, "pengeluaran")
+                                }
+                            )
+                            .build()
+                        val incomeShortcut = ShortcutInfo.Builder(this, "dynamic_add_income")
+                            .setShortLabel("Pendapatan")
+                            .setLongLabel("Catat Pendapatan")
+                            .setIcon(Icon.createWithResource(this, android.R.drawable.ic_input_add))
+                            .setIntent(
+                                Intent(this, MainActivity::class.java).apply {
+                                    action = Intent.ACTION_VIEW
+                                    putExtra(SakuKuSummaryWidgetProvider.EXTRA_QUICK_ACTION, "pendapatan")
+                                }
+                            )
+                            .build()
+                        shortcutManager?.dynamicShortcuts = listOf(expenseShortcut, incomeShortcut)
+                    }
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

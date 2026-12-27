@@ -13,6 +13,10 @@ import '../../wallet/data/wallet_format.dart';
 import '../../wallet/presentation/wallet_form_screen.dart';
 import '../../wallet/presentation/wallet_list_screen.dart';
 import '../../wallet/presentation/wallet_transfer_screen.dart';
+import '../../wallet/data/wallet_controller.dart';
+import '../../transactions/data/transaction_repository.dart';
+import '../../transactions/presentation/transaction_form_screen.dart';
+import '../../shortcuts/data/quick_shortcut_widget_service.dart';
 import '../../transactions/data/offline_sync_service.dart';
 import '../../transactions/presentation/pending_transactions_screen.dart';
 import '../../security/data/balance_visibility_controller.dart';
@@ -30,13 +34,58 @@ class HomeDashboardScreen extends StatefulWidget {
 
 class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
   late DateTime _period;
+  final QuickShortcutWidgetService _widgetService = QuickShortcutWidgetService();
+  String? _lastSyncedWidgetPayload;
   FinancialInsightsData? _insights;
   bool _insightsLoading = true;
   String? _insightsError;
 
+  void _initShortcutsAndWidget() {
+    _widgetService.refreshDynamicShortcuts();
+    _widgetService.attachQuickActionHandler(_handleQuickAction);
+    _widgetService.consumeInitialQuickAction().then((action) {
+      if (action != null && mounted) {
+        _handleQuickAction(action);
+      }
+    });
+  }
+
+  void _handleQuickAction(String action) {
+    if (!mounted) return;
+    final repo = context.read<TransactionRepository>();
+    final wallets = context.read<WalletController>().wallets;
+    final type = action == 'pendapatan' ? 'pendapatan' : 'pengeluaran';
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => TransactionFormScreen(
+          repository: repo,
+          wallets: wallets,
+          initialType: type,
+        ),
+      ),
+    );
+  }
+
+  void _syncHomeWidget(HomeModel data) {
+    final totalBalance = data.wallets.fold(0.0, (sum, w) => sum + w.balance);
+    final balanceText = formatRupiah(totalBalance);
+    final summaryText =
+        'Masuk: ${formatRupiah(data.summary.income)}  •  Keluar: ${formatRupiah(data.summary.expense)}';
+    final periodText = '${data.period.month}/${data.period.year}';
+    final signature = '$balanceText|$summaryText|$periodText';
+    if (_lastSyncedWidgetPayload == signature) return;
+    _lastSyncedWidgetPayload = signature;
+    _widgetService.updateWidgetSummary(
+      balanceText: balanceText,
+      summaryText: summaryText,
+      periodText: periodText,
+    );
+  }
   @override
   void initState() {
     super.initState();
+    _initShortcutsAndWidget();
     final now = DateTime.now();
     _period = DateTime(now.year, now.month);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -85,6 +134,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
     return Consumer<HomeController>(
       builder: (context, controller, _) {
         final data = controller.data;
+        if (data != null) { _syncHomeWidget(data); }
         return Scaffold(
           appBar: data == null
               ? AppBar(

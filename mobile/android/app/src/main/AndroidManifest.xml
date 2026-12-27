@@ -26,7 +26,19 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+                    <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+        <receiver
+            android:name=".SakuKuSummaryWidgetProvider"
+            android:exported="true"
+            android:label="Ringkasan Saldo SakuKu">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sakuku_summary_widget_info" />
+        </receiver>
         <service
             android:name=".SakuKuNotificationListenerService"
             android:exported="true"

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SakuKu</string>
+    <string name="shortcut_expense_short">Pengeluaran</string>
+    <string name="shortcut_expense_long">Catat Pengeluaran</string>
+    <string name="shortcut_income_short">Pendapatan</string>
+    <string name="shortcut_income_long">Catat Pendapatan</string>
+</resources>
