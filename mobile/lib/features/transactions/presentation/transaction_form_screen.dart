@@ -62,7 +62,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   String? _pickedReceiptPath;
   bool _removeExistingReceipt = false;
 
-  bool get _isEdit => widget.initialTransaction != null;
+  bool _isDuplicate = false; // A09
+  bool get _isEdit => widget.initialTransaction != null && !_isDuplicate;
 
   @override
   void initState() {
@@ -352,6 +353,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}';
 
     return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.endTop,
+      floatingActionButton: _isEdit
+          ? FloatingActionButton.small(
+              tooltip: 'Duplikat',
+              onPressed: () {
+                setState(() {
+                  _isDuplicate = true;
+                  _selectedDate = DateTime.now();
+                });
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Salinan dibuat. Periksa lalu simpan.')));
+              },
+              child: const Icon(Icons.copy),
+            )
+          : null,
       appBar: FinanceAppBar(
         title: _isEdit
             ? 'Edit Transaksi'

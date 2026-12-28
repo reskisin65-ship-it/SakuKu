@@ -1,3 +1,4 @@
+import '../../savings/savings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -141,6 +142,20 @@ class SettingsScreen extends StatelessWidget {
                   MaterialPageRoute<void>(
                     builder: (_) =>
                         ExportReportScreen(token: auth.sessionToken!),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _SettingsMenuTile(
+                icon: Icons.savings_outlined,
+                iconBackground: AppPalette.peach,
+                iconColor: AppPalette.peachInk,
+                title: 'Target tabungan',
+                subtitle: 'Buat tujuan, catat setoran, pantau progres',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => SavingsScreen(token: auth.sessionToken!),
                   ),
                 ),
               ),
