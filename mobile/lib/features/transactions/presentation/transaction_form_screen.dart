@@ -415,9 +415,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             )
           : null,
       appBar: FinanceAppBar(
-        title: _isEdit
-            ? 'Edit Transaksi'
-            : (isExpense ? 'Catat Pengeluaran' : 'Catat Pendapatan'),
+        // Judul cukup di header gradasi di bawah, AppBar hanya tombol kembali.
+        title: '',
         showBackButton: true,
         actions: [
           if (_isEdit)
@@ -541,7 +540,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                 Icons.camera_alt_outlined,
                                 size: 18,
                               ),
-                              label: const Text('Scan Kamera'),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                              ),
+                              label: const Text(
+                                'Kamera',
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -557,7 +563,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                 Icons.photo_library_outlined,
                                 size: 18,
                               ),
-                              label: const Text('Scan Galeri'),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                              ),
+                              label: const Text(
+                                'Galeri',
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
                             ),
                           ),
                         ],
