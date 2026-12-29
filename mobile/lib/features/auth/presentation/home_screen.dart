@@ -139,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onPressed: () => _openAnalytics(context),
                       backgroundColor: const Color(0xFFEA4C73),
                       foregroundColor: Colors.white,
-                      tooltip: 'Laporan & Grafik (F10 & F11)',
+                      tooltip: 'Laporan & Grafik',
                       child: const Icon(Icons.bar_chart_rounded),
                     ),
                     FloatingActionButton.extended(

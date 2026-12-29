@@ -68,8 +68,10 @@ class TransactionRepository {
     required DateTime transactionDate,
     String? note,
     String? receiptFilePath,
+    String? clientUuid,
   }) async {
     final fields = <String, String>{
+      if (clientUuid != null) 'client_uuid': clientUuid,
       'type': type,
       'wallet_id': walletId.toString(),
       'category_id': categoryId.toString(),

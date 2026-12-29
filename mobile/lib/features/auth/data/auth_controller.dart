@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../notifications/data/notification_service.dart';
+import '../../shortcuts/data/quick_shortcut_widget_service.dart';
 import '../../transactions/data/offline_sync_service.dart';
 import 'auth_models.dart';
 
@@ -14,12 +15,14 @@ class AuthController extends ChangeNotifier {
     required this._googleSignIn,
     required this._apiClient,
     required this._sessionStorage,
-  });
+    QuickShortcutWidgetService? widgetService,
+  }) : _widgetService = widgetService ?? QuickShortcutWidgetService();
 
   final FirebaseAuth _firebaseAuth;
   final GoogleSignIn _googleSignIn;
   final ApiClient _apiClient;
   final SessionStorage _sessionStorage;
+  final QuickShortcutWidgetService _widgetService;
   NotificationService? _notificationService;
   OfflineSyncService? _offlineSyncService;
 
@@ -212,6 +215,7 @@ class AuthController extends ChangeNotifier {
     }
 
     await _sessionStorage.deleteToken();
+    await _widgetService.clearWidgetSummary();
     await _firebaseAuth.signOut();
     await _googleSignIn.signOut();
     _sessionToken = null;

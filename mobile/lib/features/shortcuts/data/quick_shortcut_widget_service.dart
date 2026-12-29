@@ -61,6 +61,14 @@ class QuickShortcutWidgetService {
     }
   }
 
+  /// Kosongkan ringkasan widget (dipakai saat logout agar saldo lama
+  /// tidak tetap tampil di layar utama HP).
+  Future<void> clearWidgetSummary() => updateWidgetSummary(
+        balanceText: 'Rp0',
+        summaryText: 'Masuk: Rp0  \u2022  Keluar: Rp0',
+        periodText: 'Masuk untuk melihat ringkasan',
+      );
+
   Future<bool> requestPinWidget() async {
     try {
       final result = await _channel.invokeMethod<bool>('requestPinWidget');

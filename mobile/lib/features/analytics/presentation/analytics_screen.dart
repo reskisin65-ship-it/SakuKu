@@ -128,9 +128,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFFFBF8F3),
+      backgroundColor: AppPalette.canvas,
       appBar: AppBar(
-        backgroundColor: Color(0xFFFBF8F3),
+        backgroundColor: AppPalette.canvas,
         elevation: 0,
         title: const Text(
           'Laporan & Analitik',
@@ -145,8 +145,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           unselectedLabelColor: Color(0xFF6B7280),
           indicatorColor: Color(0xFFEA4C73),
           tabs: const [
-            Tab(text: 'Bulanan (F10)'),
-            Tab(text: 'Tahunan (F11)'),
+            Tab(text: 'Bulanan'),
+            Tab(text: 'Tahunan'),
           ],
         ),
       ),

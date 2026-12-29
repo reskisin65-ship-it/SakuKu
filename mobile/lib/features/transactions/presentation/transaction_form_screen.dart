@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
 import '../../budget/data/budget_controller.dart';
@@ -11,6 +13,7 @@ import '../../wallet/data/wallet_format.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../data/transaction_models.dart';
 import '../data/receipt_scanner_service.dart';
+import '../data/offline_sync_service.dart';
 import '../data/transaction_repository.dart';
 
 class TransactionFormScreen extends StatefulWidget {
@@ -136,7 +139,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = _isEdit && e is! ApiException
+            ? 'Perubahan belum tersimpan. Periksa koneksi lalu coba lagi.'
+            : e.toString();
       });
     } finally {
       if (mounted) {
@@ -256,6 +261,56 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     return null;
   }
 
+  String _newClientUuid() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  /// Simpan transaksi baru; bila jaringan/server gagal, masukkan ke
+  /// antrean offline dengan client_uuid yang sama agar tidak dobel.
+  /// Mengembalikan model tersimpan, atau null bila masuk antrean.
+  Future<TransactionItemModel?> _createWithOfflineFallback({
+    required double amount,
+  }) async {
+    final clientUuid = _newClientUuid();
+    try {
+      return await widget.repository.create(
+        type: _type,
+        walletId: _selectedWalletId!,
+        categoryId: _selectedCategoryId!,
+        amount: amount,
+        transactionDate: _selectedDate,
+        note: _noteController.text,
+        receiptFilePath: _pickedReceiptPath,
+        clientUuid: clientUuid,
+      );
+    } catch (error) {
+      final canQueue =
+          error is! ApiException || error.statusCode >= 500;
+      if (!canQueue || !mounted) rethrow;
+      final result = await context.read<OfflineSyncService>().submitTransaction({
+        'client_uuid': clientUuid,
+        'wallet_id': _selectedWalletId!,
+        'category_id': _selectedCategoryId!,
+        'type': _type,
+        'amount': amount,
+        'transaction_date': _selectedDate.toIso8601String(),
+        'note': _noteController.text.trim().isEmpty
+            ? null
+            : _noteController.text.trim(),
+      });
+      if (result.status == OfflineSubmissionStatus.rejected) {
+        throw ApiException(422, result.reason ?? 'Transaksi ditolak.');
+      }
+      return null;
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedWalletId == null) {
@@ -283,7 +338,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     });
 
     try {
-      final TransactionItemModel saved;
+      TransactionItemModel? saved;
       if (_isEdit) {
         saved = await widget.repository.update(
           widget.initialTransaction!.id,
@@ -297,15 +352,41 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           removeReceipt: _removeExistingReceipt,
         );
       } else {
-        saved = await widget.repository.create(
-          type: _type,
-          walletId: _selectedWalletId!,
-          categoryId: _selectedCategoryId!,
-          amount: amount,
-          transactionDate: _selectedDate,
-          note: _noteController.text,
-          receiptFilePath: _pickedReceiptPath,
+        saved = await _createWithOfflineFallback(amount: amount);
+      }
+
+      if (saved == null) {
+        // Masuk antrean offline; tersinkron otomatis saat online.
+        if (!mounted) return;
+        final extras = <String>[
+          if (_pickedReceiptPath != null) 'foto struk belum ikut tersimpan',
+          if (_tagController.text.trim().isNotEmpty)
+            'tag belum ikut tersimpan',
+        ];
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Tidak ada koneksi. Catatan tersimpan di HP dan akan '
+              'tersinkron otomatis saat online.'
+              '${extras.isEmpty ? '' : ' Catatan: ${extras.join(', ')}.'}',
+            ),
+            duration: const Duration(seconds: 5),
+          ),
         );
+        Navigator.of(context).pop(
+          TransactionItemModel(
+            id: 0,
+            walletId: _selectedWalletId!,
+            categoryId: _selectedCategoryId!,
+            type: _type,
+            amount: amount,
+            transactionDate: _selectedDate,
+            note: _noteController.text.trim().isEmpty
+                ? null
+                : _noteController.text.trim(),
+          ),
+        );
+        return;
       }
 
       if (_tagsReady || _tagController.text.trim().isNotEmpty) {

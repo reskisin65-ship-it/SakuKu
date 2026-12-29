@@ -515,9 +515,9 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Color(0xFFFBF8F3),
+      backgroundColor: AppPalette.canvas,
       appBar: AppBar(
-        backgroundColor: Color(0xFFFBF8F3),
+        backgroundColor: AppPalette.canvas,
         elevation: 0,
         title: const Text(
           'Riwayat Transaksi',
