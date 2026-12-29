@@ -1,4 +1,5 @@
 import '../../savings/savings_screen.dart';
+import '../../savings/tag_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -142,6 +143,20 @@ class SettingsScreen extends StatelessWidget {
                   MaterialPageRoute<void>(
                     builder: (_) =>
                         ExportReportScreen(token: auth.sessionToken!),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              _SettingsMenuTile(
+                icon: Icons.sell_outlined,
+                iconBackground: AppPalette.blue,
+                iconColor: AppPalette.blueInk,
+                title: 'Tag transaksi',
+                subtitle: 'Total pengeluaran dan pemasukan per tag',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => TagScreen(token: auth.sessionToken!),
                   ),
                 ),
               ),

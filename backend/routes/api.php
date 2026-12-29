@@ -89,6 +89,11 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
         Route::post('/savings-goals/{id}/remove', 'destroy');
     });
 
+    // A07 Tag Transaksi
+    Route::get('/tags', [\App\Http\Controllers\Api\V1\TagController::class, 'index']);
+    Route::get('/transactions/{id}/tags', [\App\Http\Controllers\Api\V1\TagController::class, 'show']);
+    Route::post('/transactions/{id}/tags', [\App\Http\Controllers\Api\V1\TagController::class, 'update']);
+
     Route::get('/debts', [DebtController::class, 'index']);
     Route::post('/debts', [DebtController::class, 'store']);
     Route::put('/debts/{id}', [DebtController::class, 'update']);
