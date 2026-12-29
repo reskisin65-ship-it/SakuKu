@@ -81,6 +81,19 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::get('/analytics/yearly', [AnalyticsController::class, 'yearly']);
 
     // === FITUR DENIS: A03 (Catatan Utang & Piutang) ===
+    // A02 Target Tabungan
+    Route::controller(\App\Http\Controllers\Api\V1\SavingsGoalController::class)->group(function () {
+        Route::get('/savings-goals', 'index');
+        Route::post('/savings-goals', 'store');
+        Route::post('/savings-goals/{id}/deposit', 'deposit');
+        Route::post('/savings-goals/{id}/remove', 'destroy');
+    });
+
+    // A07 Tag Transaksi
+    Route::get('/tags', [\App\Http\Controllers\Api\V1\TagController::class, 'index']);
+    Route::get('/transactions/{id}/tags', [\App\Http\Controllers\Api\V1\TagController::class, 'show']);
+    Route::post('/transactions/{id}/tags', [\App\Http\Controllers\Api\V1\TagController::class, 'update']);
+
     Route::get('/debts', [DebtController::class, 'index']);
     Route::post('/debts', [DebtController::class, 'store']);
     Route::put('/debts/{id}', [DebtController::class, 'update']);

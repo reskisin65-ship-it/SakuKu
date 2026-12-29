@@ -62,11 +62,27 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   String? _pickedReceiptPath;
   bool _removeExistingReceipt = false;
 
-  bool get _isEdit => widget.initialTransaction != null;
+  bool _isDuplicate = false; // A09
+  final _tagController = TextEditingController(); // A07
+  bool _tagsReady = false;
+
+  Future<void> _loadTags() async {
+    final existing = widget.initialTransaction;
+    try {
+      if (existing != null) {
+        _tagController.text = (await widget.repository.getTags(existing.id)).join(', ');
+      }
+      _tagsReady = true;
+    } catch (_) {
+      // Gagal memuat: tag lama tidak ditimpa saat menyimpan.
+    }
+  }
+  bool get _isEdit => widget.initialTransaction != null && !_isDuplicate;
 
   @override
   void initState() {
     super.initState();
+    _loadTags();
     final existing = widget.initialTransaction;
     if (existing != null) {
       _type = existing.type;
@@ -292,6 +308,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         );
       }
 
+      if (_tagsReady || _tagController.text.trim().isNotEmpty) {
+        try {
+          await widget.repository.saveTags(saved.id, _tagController.text
+              .split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).toList());
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('Transaksi tersimpan, tetapi tag gagal disimpan.')));
+          }
+        }
+      }
+
       if (!mounted) return;
       final budgetController = context.read<BudgetController>();
       await budgetController.load(
@@ -371,6 +399,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}';
 
     return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.endTop,
+      floatingActionButton: _isEdit
+          ? FloatingActionButton.small(
+              tooltip: 'Duplikat',
+              onPressed: () {
+                setState(() {
+                  _isDuplicate = true;
+                  _selectedDate = DateTime.now();
+                });
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Salinan dibuat. Periksa lalu simpan.')));
+              },
+              child: const Icon(Icons.copy),
+            )
+          : null,
       appBar: FinanceAppBar(
         title: _isEdit
             ? 'Edit Transaksi'
@@ -645,6 +688,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   labelText: 'Catatan (Opsional)',
                   hintText: 'Contoh: Makan siang di kantin',
                   prefixIcon: Icon(Icons.notes_rounded),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _tagController,
+                decoration: const InputDecoration(
+                  labelText: 'Tag (opsional, pisahkan dengan koma)',
+                  hintText: 'kuliah, liburan',
+                  prefixIcon: Icon(Icons.sell_outlined),
                 ),
               ),
 

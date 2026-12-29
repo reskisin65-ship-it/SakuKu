@@ -28,6 +28,14 @@ class ApiClient {
     return _post('/auth/firebase', {'id_token': idToken});
   }
 
+  Future<Map<String, dynamic>> savingsGoals(String token) => _get('/savings-goals', token);
+  Future<Map<String, dynamic>> savingsPost(String path, Map<String, dynamic> body, String token) =>
+      _post('/savings-goals$path', body, token);
+
+  Future<Map<String, dynamic>> tagsGet(String path, String token) => _get(path, token);
+  Future<Map<String, dynamic>> tagsSave(int id, List<String> tags, String token) =>
+      _post('/transactions/$id/tags', {'tags': tags}, token);
+
   Future<Map<String, dynamic>> me(String sessionToken) async {
     return _get('/me', sessionToken);
   }
