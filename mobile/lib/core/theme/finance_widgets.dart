@@ -813,3 +813,226 @@ class SegmentedProgressBar extends StatelessWidget {
     );
   }
 }
+
+/// Header berwarna untuk pop-up dan halaman form, dengan ikon dalam
+/// lingkaran putih dan lingkaran dekoratif halus di sudut kanan.
+class AestheticFormHeader extends StatelessWidget {
+  const AestheticFormHeader({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.gradient = AppTheme.primaryGradient,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Gradient gradient;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.xLarge),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: gradient,
+          boxShadow: [
+            BoxShadow(
+              color: AppPalette.pinkBlock.withValues(alpha: 0.28),
+              blurRadius: 24,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -34,
+              top: -44,
+              child: Container(
+                width: 128,
+                height: 128,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Positioned(
+              right: 34,
+              bottom: -52,
+              child: Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+              child: Row(
+                children: [
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, size: 30, color: AppPalette.pinkBlock),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontFamily: 'Rubik',
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            fontSize: 13,
+                            height: 1.35,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol simpan gradasi pink dengan bayangan lembut untuk form.
+class GradientSubmitButton extends StatelessWidget {
+  const GradientSubmitButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.icon = Icons.check_rounded,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !loading;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: enabled ? AppTheme.primaryGradient : null,
+        color: enabled ? null : AppPalette.surfaceHigh,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: enabled
+            ? [
+                BoxShadow(
+                  color: AppPalette.pinkBlock.withValues(alpha: 0.34),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ]
+            : null,
+      ),
+      child: FilledButton.icon(
+        onPressed: enabled ? onPressed : null,
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          shadowColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          minimumSize: const Size.fromHeight(56),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        icon: loading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : Icon(icon, size: 20),
+        label: Text(loading ? 'Menyimpan...' : label),
+      ),
+    );
+  }
+}
+
+/// Dekorasi field form estetik: ikon kiri dalam nuansa warna, sudut
+/// membulat besar, dan garis fokus berwarna.
+InputDecoration aestheticFieldDecoration({
+  required String label,
+  String? hint,
+  IconData? icon,
+  Color iconColor = AppPalette.tealBlock,
+  Widget? suffixIcon,
+  String? prefixText,
+}) {
+  return InputDecoration(
+    labelText: label,
+    hintText: hint,
+    prefixText: prefixText,
+    prefixIcon: icon == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(left: 10, right: 4),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.13),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, size: 19, color: iconColor),
+            ),
+          ),
+    prefixIconConstraints: const BoxConstraints(minWidth: 52, minHeight: 44),
+    suffixIcon: suffixIcon,
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(22),
+      borderSide: const BorderSide(color: AppPalette.border),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(22),
+      borderSide: const BorderSide(color: AppPalette.border),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(22),
+      borderSide: const BorderSide(color: AppPalette.pinkBlock, width: 1.8),
+    ),
+  );
+}

@@ -77,7 +77,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       _noteController.text = existing.note ?? '';
     } else {
       _type = widget.initialType;
-      _selectedWalletId = widget.wallets.isNotEmpty ? widget.wallets.first.id : null;
+      _selectedWalletId = widget.wallets.isNotEmpty
+          ? widget.wallets.first.id
+          : null;
       _selectedDate = widget.prefilledDate ?? DateTime.now();
       if (widget.prefilledAmount != null && widget.prefilledAmount! > 0) {
         _amountController.text = widget.prefilledAmount!.toStringAsFixed(0);
@@ -147,7 +149,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
   }
 
-  Future<void> _pickReceiptImage(ImageSource source, {bool autoScanOcr = false}) async {
+  Future<void> _pickReceiptImage(
+    ImageSource source, {
+    bool autoScanOcr = false,
+  }) async {
     try {
       final file = await _imagePicker.pickImage(
         source: source,
@@ -164,9 +169,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengambil gambar: ')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal mengambil gambar: ')));
     }
   }
 
@@ -177,7 +181,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       if (!mounted) return;
       if (!result.hasAnyData) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Struk terlampir, namun teks nominal/tanggal tidak terbaca. Silakan isi manual.')),
+          const SnackBar(
+            content: Text(
+              'Struk terlampir, namun teks nominal/tanggal tidak terbaca. Silakan isi manual.',
+            ),
+          ),
         );
         return;
       }
@@ -188,14 +196,23 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           filledFields.add('nominal');
         }
         if (result.date != null) {
-          _selectedDate = DateTime(result.date!.year, result.date!.month, result.date!.day, _selectedDate.hour, _selectedDate.minute);
+          _selectedDate = DateTime(
+            result.date!.year,
+            result.date!.month,
+            result.date!.day,
+            _selectedDate.hour,
+            _selectedDate.minute,
+          );
           filledFields.add('tanggal');
         }
-        if (result.merchantName != null && result.merchantName!.isNotEmpty && _noteController.text.trim().isEmpty) {
+        if (result.merchantName != null &&
+            result.merchantName!.isNotEmpty &&
+            _noteController.text.trim().isEmpty) {
           _noteController.text = result.merchantName!;
           filledFields.add('catatan');
         }
-        if (result.suggestedCategoryKeywords.isNotEmpty && _categories.isNotEmpty) {
+        if (result.suggestedCategoryKeywords.isNotEmpty &&
+            _categories.isNotEmpty) {
           final matched = _matchCategory(result.suggestedCategoryKeywords);
           if (matched != null) {
             _selectedCategoryId = matched.id;
@@ -208,9 +225,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memindai teks struk: ')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memindai teks struk: ')));
     } finally {
       if (mounted) setState(() => _scanningReceipt = false);
     }
@@ -235,7 +251,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       return;
     }
 
-    final cleanDigits = _amountController.text.replaceAll(RegExp(r'[^0-9.]'), '');
+    final cleanDigits = _amountController.text.replaceAll(
+      RegExp(r'[^0-9.]'),
+      '',
+    );
     final amount = double.tryParse(cleanDigits) ?? 0;
     if (amount <= 0) {
       setState(() => _errorMessage = 'Nominal transaksi harus lebih dari 0.');
@@ -373,7 +392,26 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Pemilih Jenis Transaksi: Pengeluaran (F07) vs Pendapatan (F06)
+              AestheticFormHeader(
+                icon: isExpense
+                    ? Icons.shopping_bag_rounded
+                    : Icons.savings_rounded,
+                title: _isEdit
+                    ? 'Ubah Transaksi'
+                    : (isExpense ? 'Catat Pengeluaran' : 'Catat Pendapatan'),
+                subtitle: isExpense
+                    ? 'Catat uang keluar biar anggaranmu tetap terkendali.'
+                    : 'Catat uang masuk biar saldomu selalu akurat.',
+                gradient: isExpense
+                    ? AppTheme.primaryGradient
+                    : const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [AppPalette.tealBlock, Color(0xFF35B58F)],
+                      ),
+              ),
+              const SizedBox(height: 16),
+              // Pemilih Jenis Transaksi: Pengeluaran vs Pendapatan
               SegmentedButton<String>(
                 segments: const [
                   ButtonSegment(
@@ -409,9 +447,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3EFE6),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFD9D0BE)),
+                    color: const Color(0xFFEAF3FF),
+                    borderRadius: BorderRadius.circular(AppRadius.large),
+                    border: Border.all(color: AppPalette.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,10 +464,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Scan Struk Otomatis (OCR)',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
+                              'Scan Struk Otomatis',
+                              style: Theme.of(context).textTheme.titleSmall
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                           ),
@@ -444,9 +480,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                       const SizedBox(height: 4),
                       Text(
                         'Ambil foto struk untuk mengisi nominal, tanggal, dan catatan secara otomatis.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF5C5852),
-                            ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppPalette.muted),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -456,10 +491,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               onPressed: (_submitting || _scanningReceipt)
                                   ? null
                                   : () => _pickReceiptImage(
-                                        ImageSource.camera,
-                                        autoScanOcr: true,
-                                      ),
-                              icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                                      ImageSource.camera,
+                                      autoScanOcr: true,
+                                    ),
+                              icon: const Icon(
+                                Icons.camera_alt_outlined,
+                                size: 18,
+                              ),
                               label: const Text('Scan Kamera'),
                             ),
                           ),
@@ -469,10 +507,13 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               onPressed: (_submitting || _scanningReceipt)
                                   ? null
                                   : () => _pickReceiptImage(
-                                        ImageSource.gallery,
-                                        autoScanOcr: true,
-                                      ),
-                              icon: const Icon(Icons.photo_library_outlined, size: 18),
+                                      ImageSource.gallery,
+                                      autoScanOcr: true,
+                                    ),
+                              icon: const Icon(
+                                Icons.photo_library_outlined,
+                                size: 18,
+                              ),
                               label: const Text('Scan Galeri'),
                             ),
                           ),
@@ -504,13 +545,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               TextFormField(
                 controller: _amountController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Nominal (Rp)',
+                decoration: aestheticFieldDecoration(
+                  label: 'Nominal (Rp)',
+                  hint: 'Contoh: 25000',
+                  icon: Icons.payments_rounded,
+                  iconColor: AppPalette.orangeBlock,
                   prefixText: 'Rp ',
-                  hintText: 'Contoh: 25000',
                 ),
                 validator: (val) {
-                  final parsed = double.tryParse(
+                  final parsed =
+                      double.tryParse(
                         (val ?? '').replaceAll(RegExp(r'[^0-9.]'), ''),
                       ) ??
                       0;
@@ -609,9 +653,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 const SizedBox(height: 18),
                 Text(
                   'Foto Struk (Opsional)',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -651,7 +694,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
-                      onPressed: () => setState(() => _pickedReceiptPath = null),
+                      onPressed: () =>
+                          setState(() => _pickedReceiptPath = null),
                       icon: const Icon(Icons.close, size: 18),
                       label: const Text('Hapus Foto'),
                     ),
@@ -686,22 +730,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ],
 
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _submitting ? null : _submit,
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  backgroundColor: AppPalette.darkInk,
-                ),
-                child: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(_isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi'),
+              GradientSubmitButton(
+                label: _isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi',
+                loading: _submitting,
+                onPressed: _submit,
               ),
             ],
           ),
