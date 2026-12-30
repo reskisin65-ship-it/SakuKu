@@ -17,6 +17,7 @@ import '../../notifications/presentation/daily_reminder_settings.dart';
 import '../../notifications/presentation/notification_listener_settings.dart';
 import '../../profile/profile_screen.dart';
 import '../../templates/template_screen.dart';
+import '../../calendar/calendar_screen.dart';
 import '../../security/presentation/security_settings.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -118,6 +119,20 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               const FinanceSectionHeading(title: 'Keuangan'),
+              const SizedBox(height: 10),
+                                        _SettingsMenuTile(
+                icon: Icons.calendar_month,
+                iconBackground: AppPalette.mint,
+                iconColor: AppPalette.mintInk,
+                title: 'Kalender keuangan',
+                subtitle: 'Ringkasan pemasukan dan pengeluaran per tanggal',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => CalendarScreen(token: auth.sessionToken!),
+                  ),
+                ),
+              ),
               const SizedBox(height: 10),
                             _SettingsMenuTile(
                 icon: Icons.bookmark_outline,
