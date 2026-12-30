@@ -170,6 +170,17 @@ class ApiClient {
     return _delete('/budgets/$budgetId', sessionToken);
   }
 
+    // A01: template transaksi favorit
+  Future<Map<String, dynamic>> templates(String sessionToken) =>
+      _get('/templates', sessionToken);
+
+  Future<Map<String, dynamic>> createTemplate(
+    String sessionToken,
+    Map<String, dynamic> body,
+  ) => _post('/templates', body, sessionToken);
+
+  Future<Map<String, dynamic>> deleteTemplate(String sessionToken, int id) =>
+      _delete('/templates/$id', sessionToken);
   Future<Map<String, dynamic>> categories(
     String sessionToken,
     String type,

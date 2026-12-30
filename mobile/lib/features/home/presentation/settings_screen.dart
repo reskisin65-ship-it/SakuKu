@@ -1,3 +1,4 @@
+import '../../templates/template_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -115,6 +116,20 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               const FinanceSectionHeading(title: 'Keuangan'),
+              const SizedBox(height: 10),
+                            _SettingsMenuTile(
+                icon: Icons.bookmark_outline,
+                iconBackground: AppPalette.mint,
+                iconColor: AppPalette.mintInk,
+                title: 'Template favorit',
+                subtitle: 'Catat transaksi berulang dengan cepat',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => TemplateScreen(token: auth.sessionToken!),
+                  ),
+                ),
+              ),
               const SizedBox(height: 10),
               _SettingsMenuTile(
                 icon: Icons.category_outlined,
