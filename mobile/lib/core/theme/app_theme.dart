@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 abstract final class AppPalette {
   static const primary = Color(0xFF237463);
   static const primaryDark = Color(0xFF176B50);
-  static const ink = Color(0xFF1C1C15);
-  static const muted = Color(0xFF48473E);
-  static const canvas = Color(0xFFFDF9ED);
+  static const ink = Color(0xFF172033);
+  static const muted = Color(0xFF5B6B82);
+  static const canvas = Color(0xFFF0F8FF); // Alice blue
   static const lavender = Color(0xFF9085E8);
-  static const lavenderSoft = Color(0xFFF7F3E7);
+  static const lavenderSoft = Color(0xFFE7EEFF);
   static const pink = Color(0xFFFFD9DD);
   static const pinkBlock = Color(0xFFF25C84);
   static const peach = Color(0xFFFFE6BF);
@@ -23,8 +23,8 @@ abstract final class AppPalette {
   static const darkInk = Color(0xFF1C1E24);
   static const purpleDeep = Color(0xFF5A4FCF);
   static const surface = Colors.white;
-  static const border = Color(0xFFCAC6BB);
-  static const surfaceHigh = Color(0xFFECE8DC);
+  static const border = Color(0xFFD5E3F2);
+  static const surfaceHigh = Color(0xFFDCEBFA);
 }
 
 abstract final class AppRadius {
@@ -41,7 +41,7 @@ class AppTheme {
   static const backgroundGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [AppPalette.pink, AppPalette.peach, AppPalette.canvas],
+    colors: [Color(0xFFFFE3EC), AppPalette.canvas, Color(0xFFDFF3FF)],
   );
 
   static const primaryGradient = LinearGradient(
@@ -187,7 +187,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppPalette.surface,
+        fillColor: Color(0xFFF8FCFF),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 17,
@@ -245,6 +245,19 @@ class AppTheme {
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: AppPalette.muted,
+          selectedBackgroundColor: AppPalette.mint,
+          selectedForegroundColor: AppPalette.mintInk,
+          side: const BorderSide(color: AppPalette.border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) => Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
@@ -270,15 +283,17 @@ class AppTheme {
         shape: const StadiumBorder(),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppPalette.surface,
+        backgroundColor: AppPalette.canvas,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.large),
+          borderRadius: BorderRadius.circular(AppRadius.xLarge),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppPalette.surface,
+        backgroundColor: AppPalette.canvas,
         surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: AppPalette.border,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.extraLarge),

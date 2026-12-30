@@ -13,6 +13,14 @@ class TransactionRepository {
   final ApiClient _apiClient;
   final String? Function() _sessionTokenProvider;
 
+  Future<List<String>> getTags(int id) async {
+    final res = await _apiClient.tagsGet('/transactions/$id/tags', _token());
+    return (res['data']['tags'] as List).cast<String>();
+  }
+
+  Future<void> saveTags(int id, List<String> tags) =>
+      _apiClient.tagsSave(id, tags, _token());
+
   /// Mengambil daftar kategori aktif sesuai jenis ('pendapatan' atau 'pengeluaran')
   Future<List<TransactionCategoryOption>> getCategories(String type) async {
     final response = await _apiClient.transactionCategories(_token(), type: type);
@@ -60,8 +68,10 @@ class TransactionRepository {
     required DateTime transactionDate,
     String? note,
     String? receiptFilePath,
+    String? clientUuid,
   }) async {
     final fields = <String, String>{
+      if (clientUuid != null) 'client_uuid': clientUuid,
       'type': type,
       'wallet_id': walletId.toString(),
       'category_id': categoryId.toString(),

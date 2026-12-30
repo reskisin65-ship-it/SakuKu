@@ -81,6 +81,7 @@ final class TransactionController extends Controller
 
         // 1. Validasi input dasar dari form Flutter
         $validated = $request->validate([
+            'client_uuid' => ['nullable', 'uuid'],
             'type' => ['required', 'string', Rule::in(['pendapatan', 'pengeluaran'])],
             'wallet_id' => ['required', 'integer'],
             'category_id' => ['required', 'integer'],
@@ -89,6 +90,23 @@ final class TransactionController extends Controller
             'note' => ['nullable', 'string', 'max:1000'],
             'receipt' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
+
+        // Idempotensi: client_uuid yang sama tidak dibuat dua kali,
+        // misalnya saat respons hilang lalu antrean offline tersinkron.
+        if (! empty($validated['client_uuid'])) {
+            $existing = Transaction::query()
+                ->where('user_id', $userId)
+                ->where('client_uuid', $validated['client_uuid'])
+                ->with(['wallet', 'category'])
+                ->first();
+            if ($existing !== null) {
+                return ApiResponse::success(
+                    ['transaction' => $this->format($existing)],
+                    'Transaksi berhasil disimpan.',
+                    201,
+                );
+            }
+        }
 
         // 2. Foto struk hanya boleh untuk pengeluaran (Aturan F06 & F07)
         if ($validated['type'] === 'pendapatan' && $request->hasFile('receipt')) {
@@ -121,6 +139,7 @@ final class TransactionController extends Controller
         // 6. Simpan transaksi ke database
         $transaction = DB::transaction(function () use ($userId, $validated, $receiptPath): Transaction {
             return Transaction::query()->create([
+                'client_uuid' => $validated['client_uuid'] ?? null,
                 'user_id' => $userId,
                 'wallet_id' => $validated['wallet_id'],
                 'category_id' => $validated['category_id'],
@@ -170,6 +189,7 @@ final class TransactionController extends Controller
         }
 
         $validated = $request->validate([
+            'client_uuid' => ['nullable', 'uuid'],
             'type' => ['sometimes', 'string', Rule::in(['pendapatan', 'pengeluaran'])],
             'wallet_id' => ['required', 'integer'],
             'category_id' => ['required', 'integer'],

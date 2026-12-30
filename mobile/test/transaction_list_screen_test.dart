@@ -104,7 +104,7 @@ void main() {
     await tester.tap(find.byTooltip('Edit'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit Transaksi'), findsOneWidget);
+    expect(find.text('Ubah Transaksi'), findsOneWidget);
     final amountField = tester.widget<TextFormField>(
       find.byType(TextFormField).first,
     );

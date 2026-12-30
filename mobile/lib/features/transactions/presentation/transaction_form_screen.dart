@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/finance_widgets.dart';
 import '../../budget/data/budget_controller.dart';
@@ -11,6 +13,7 @@ import '../../wallet/data/wallet_format.dart';
 import '../../wallet/data/wallet_models.dart';
 import '../data/transaction_models.dart';
 import '../data/receipt_scanner_service.dart';
+import '../data/offline_sync_service.dart';
 import '../data/transaction_repository.dart';
 
 class TransactionFormScreen extends StatefulWidget {
@@ -62,11 +65,27 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   String? _pickedReceiptPath;
   bool _removeExistingReceipt = false;
 
-  bool get _isEdit => widget.initialTransaction != null;
+  bool _isDuplicate = false; // A09
+  final _tagController = TextEditingController(); // A07
+  bool _tagsReady = false;
+
+  Future<void> _loadTags() async {
+    final existing = widget.initialTransaction;
+    try {
+      if (existing != null) {
+        _tagController.text = (await widget.repository.getTags(existing.id)).join(', ');
+      }
+      _tagsReady = true;
+    } catch (_) {
+      // Gagal memuat: tag lama tidak ditimpa saat menyimpan.
+    }
+  }
+  bool get _isEdit => widget.initialTransaction != null && !_isDuplicate;
 
   @override
   void initState() {
     super.initState();
+    _loadTags();
     final existing = widget.initialTransaction;
     if (existing != null) {
       _type = existing.type;
@@ -77,7 +96,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       _noteController.text = existing.note ?? '';
     } else {
       _type = widget.initialType;
-      _selectedWalletId = widget.wallets.isNotEmpty ? widget.wallets.first.id : null;
+      _selectedWalletId = widget.wallets.isNotEmpty
+          ? widget.wallets.first.id
+          : null;
       _selectedDate = widget.prefilledDate ?? DateTime.now();
       if (widget.prefilledAmount != null && widget.prefilledAmount! > 0) {
         _amountController.text = widget.prefilledAmount!.toStringAsFixed(0);
@@ -118,7 +139,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = _isEdit && e is! ApiException
+            ? 'Perubahan belum tersimpan. Periksa koneksi lalu coba lagi.'
+            : e.toString();
       });
     } finally {
       if (mounted) {
@@ -147,7 +170,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     }
   }
 
-  Future<void> _pickReceiptImage(ImageSource source, {bool autoScanOcr = false}) async {
+  Future<void> _pickReceiptImage(
+    ImageSource source, {
+    bool autoScanOcr = false,
+  }) async {
     try {
       final file = await _imagePicker.pickImage(
         source: source,
@@ -164,9 +190,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengambil gambar: ')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal mengambil gambar: ')));
     }
   }
 
@@ -177,7 +202,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       if (!mounted) return;
       if (!result.hasAnyData) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Struk terlampir, namun teks nominal/tanggal tidak terbaca. Silakan isi manual.')),
+          const SnackBar(
+            content: Text(
+              'Struk terlampir, namun teks nominal/tanggal tidak terbaca. Silakan isi manual.',
+            ),
+          ),
         );
         return;
       }
@@ -188,14 +217,23 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           filledFields.add('nominal');
         }
         if (result.date != null) {
-          _selectedDate = DateTime(result.date!.year, result.date!.month, result.date!.day, _selectedDate.hour, _selectedDate.minute);
+          _selectedDate = DateTime(
+            result.date!.year,
+            result.date!.month,
+            result.date!.day,
+            _selectedDate.hour,
+            _selectedDate.minute,
+          );
           filledFields.add('tanggal');
         }
-        if (result.merchantName != null && result.merchantName!.isNotEmpty && _noteController.text.trim().isEmpty) {
+        if (result.merchantName != null &&
+            result.merchantName!.isNotEmpty &&
+            _noteController.text.trim().isEmpty) {
           _noteController.text = result.merchantName!;
           filledFields.add('catatan');
         }
-        if (result.suggestedCategoryKeywords.isNotEmpty && _categories.isNotEmpty) {
+        if (result.suggestedCategoryKeywords.isNotEmpty &&
+            _categories.isNotEmpty) {
           final matched = _matchCategory(result.suggestedCategoryKeywords);
           if (matched != null) {
             _selectedCategoryId = matched.id;
@@ -208,9 +246,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memindai teks struk: ')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memindai teks struk: ')));
     } finally {
       if (mounted) setState(() => _scanningReceipt = false);
     }
@@ -224,6 +261,56 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     return null;
   }
 
+  String _newClientUuid() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  /// Simpan transaksi baru; bila jaringan/server gagal, masukkan ke
+  /// antrean offline dengan client_uuid yang sama agar tidak dobel.
+  /// Mengembalikan model tersimpan, atau null bila masuk antrean.
+  Future<TransactionItemModel?> _createWithOfflineFallback({
+    required double amount,
+  }) async {
+    final clientUuid = _newClientUuid();
+    try {
+      return await widget.repository.create(
+        type: _type,
+        walletId: _selectedWalletId!,
+        categoryId: _selectedCategoryId!,
+        amount: amount,
+        transactionDate: _selectedDate,
+        note: _noteController.text,
+        receiptFilePath: _pickedReceiptPath,
+        clientUuid: clientUuid,
+      );
+    } catch (error) {
+      final canQueue =
+          error is! ApiException || error.statusCode >= 500;
+      if (!canQueue || !mounted) rethrow;
+      final result = await context.read<OfflineSyncService>().submitTransaction({
+        'client_uuid': clientUuid,
+        'wallet_id': _selectedWalletId!,
+        'category_id': _selectedCategoryId!,
+        'type': _type,
+        'amount': amount,
+        'transaction_date': _selectedDate.toIso8601String(),
+        'note': _noteController.text.trim().isEmpty
+            ? null
+            : _noteController.text.trim(),
+      });
+      if (result.status == OfflineSubmissionStatus.rejected) {
+        throw ApiException(422, result.reason ?? 'Transaksi ditolak.');
+      }
+      return null;
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedWalletId == null) {
@@ -235,7 +322,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       return;
     }
 
-    final cleanDigits = _amountController.text.replaceAll(RegExp(r'[^0-9.]'), '');
+    final cleanDigits = _amountController.text.replaceAll(
+      RegExp(r'[^0-9.]'),
+      '',
+    );
     final amount = double.tryParse(cleanDigits) ?? 0;
     if (amount <= 0) {
       setState(() => _errorMessage = 'Nominal transaksi harus lebih dari 0.');
@@ -248,7 +338,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     });
 
     try {
-      final TransactionItemModel saved;
+      TransactionItemModel? saved;
       if (_isEdit) {
         saved = await widget.repository.update(
           widget.initialTransaction!.id,
@@ -262,15 +352,53 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           removeReceipt: _removeExistingReceipt,
         );
       } else {
-        saved = await widget.repository.create(
-          type: _type,
-          walletId: _selectedWalletId!,
-          categoryId: _selectedCategoryId!,
-          amount: amount,
-          transactionDate: _selectedDate,
-          note: _noteController.text,
-          receiptFilePath: _pickedReceiptPath,
+        saved = await _createWithOfflineFallback(amount: amount);
+      }
+
+      if (saved == null) {
+        // Masuk antrean offline; tersinkron otomatis saat online.
+        if (!mounted) return;
+        final extras = <String>[
+          if (_pickedReceiptPath != null) 'foto struk belum ikut tersimpan',
+          if (_tagController.text.trim().isNotEmpty)
+            'tag belum ikut tersimpan',
+        ];
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Tidak ada koneksi. Catatan tersimpan di HP dan akan '
+              'tersinkron otomatis saat online.'
+              '${extras.isEmpty ? '' : ' Catatan: ${extras.join(', ')}.'}',
+            ),
+            duration: const Duration(seconds: 5),
+          ),
         );
+        Navigator.of(context).pop(
+          TransactionItemModel(
+            id: 0,
+            walletId: _selectedWalletId!,
+            categoryId: _selectedCategoryId!,
+            type: _type,
+            amount: amount,
+            transactionDate: _selectedDate,
+            note: _noteController.text.trim().isEmpty
+                ? null
+                : _noteController.text.trim(),
+          ),
+        );
+        return;
+      }
+
+      if (_tagsReady || _tagController.text.trim().isNotEmpty) {
+        try {
+          await widget.repository.saveTags(saved.id, _tagController.text
+              .split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).toList());
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('Transaksi tersimpan, tetapi tag gagal disimpan.')));
+          }
+        }
       }
 
       if (!mounted) return;
@@ -352,10 +480,24 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         '${_selectedDate.day.toString().padLeft(2, '0')}/${_selectedDate.month.toString().padLeft(2, '0')}/${_selectedDate.year}';
 
     return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.endTop,
+      floatingActionButton: _isEdit
+          ? FloatingActionButton.small(
+              tooltip: 'Duplikat',
+              onPressed: () {
+                setState(() {
+                  _isDuplicate = true;
+                  _selectedDate = DateTime.now();
+                });
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('Salinan dibuat. Periksa lalu simpan.')));
+              },
+              child: const Icon(Icons.copy),
+            )
+          : null,
       appBar: FinanceAppBar(
-        title: _isEdit
-            ? 'Edit Transaksi'
-            : (isExpense ? 'Catat Pengeluaran' : 'Catat Pendapatan'),
+        // Judul cukup di header gradasi di bawah, AppBar hanya tombol kembali.
+        title: '',
         showBackButton: true,
         actions: [
           if (_isEdit)
@@ -373,7 +515,26 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Pemilih Jenis Transaksi: Pengeluaran (F07) vs Pendapatan (F06)
+              AestheticFormHeader(
+                icon: isExpense
+                    ? Icons.shopping_bag_rounded
+                    : Icons.savings_rounded,
+                title: _isEdit
+                    ? 'Ubah Transaksi'
+                    : (isExpense ? 'Catat Pengeluaran' : 'Catat Pendapatan'),
+                subtitle: isExpense
+                    ? 'Catat uang keluar biar anggaranmu tetap terkendali.'
+                    : 'Catat uang masuk biar saldomu selalu akurat.',
+                gradient: isExpense
+                    ? AppTheme.primaryGradient
+                    : const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [AppPalette.tealBlock, Color(0xFF35B58F)],
+                      ),
+              ),
+              const SizedBox(height: 16),
+              // Pemilih Jenis Transaksi: Pengeluaran vs Pendapatan
               SegmentedButton<String>(
                 segments: const [
                   ButtonSegment(
@@ -409,9 +570,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3EFE6),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFD9D0BE)),
+                    color: const Color(0xFFEAF3FF),
+                    borderRadius: BorderRadius.circular(AppRadius.large),
+                    border: Border.all(color: AppPalette.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,10 +587,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Scan Struk Otomatis (OCR)',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
+                              'Scan Struk Otomatis',
+                              style: Theme.of(context).textTheme.titleSmall
                                   ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                           ),
@@ -444,9 +603,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                       const SizedBox(height: 4),
                       Text(
                         'Ambil foto struk untuk mengisi nominal, tanggal, dan catatan secara otomatis.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF5C5852),
-                            ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppPalette.muted),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -456,11 +614,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               onPressed: (_submitting || _scanningReceipt)
                                   ? null
                                   : () => _pickReceiptImage(
-                                        ImageSource.camera,
-                                        autoScanOcr: true,
-                                      ),
-                              icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                              label: const Text('Scan Kamera'),
+                                      ImageSource.camera,
+                                      autoScanOcr: true,
+                                    ),
+                              icon: const Icon(
+                                Icons.camera_alt_outlined,
+                                size: 18,
+                              ),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                              ),
+                              label: const Text(
+                                'Kamera',
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -469,11 +637,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                               onPressed: (_submitting || _scanningReceipt)
                                   ? null
                                   : () => _pickReceiptImage(
-                                        ImageSource.gallery,
-                                        autoScanOcr: true,
-                                      ),
-                              icon: const Icon(Icons.photo_library_outlined, size: 18),
-                              label: const Text('Scan Galeri'),
+                                      ImageSource.gallery,
+                                      autoScanOcr: true,
+                                    ),
+                              icon: const Icon(
+                                Icons.photo_library_outlined,
+                                size: 18,
+                              ),
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size(0, 48),
+                              ),
+                              label: const Text(
+                                'Galeri',
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
                             ),
                           ),
                         ],
@@ -504,13 +682,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               TextFormField(
                 controller: _amountController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Nominal (Rp)',
+                decoration: aestheticFieldDecoration(
+                  label: 'Nominal (Rp)',
+                  hint: 'Contoh: 25000',
+                  icon: Icons.payments_rounded,
+                  iconColor: AppPalette.orangeBlock,
                   prefixText: 'Rp ',
-                  hintText: 'Contoh: 25000',
                 ),
                 validator: (val) {
-                  final parsed = double.tryParse(
+                  final parsed =
+                      double.tryParse(
                         (val ?? '').replaceAll(RegExp(r'[^0-9.]'), ''),
                       ) ??
                       0;
@@ -604,14 +785,23 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 ),
               ),
 
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _tagController,
+                decoration: const InputDecoration(
+                  labelText: 'Tag (opsional, pisahkan dengan koma)',
+                  hintText: 'kuliah, liburan',
+                  prefixIcon: Icon(Icons.sell_outlined),
+                ),
+              ),
+
               // Lampiran Foto Struk (Khusus Pengeluaran - F07)
               if (isExpense) ...[
                 const SizedBox(height: 18),
                 Text(
                   'Foto Struk (Opsional)',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -651,7 +841,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
-                      onPressed: () => setState(() => _pickedReceiptPath = null),
+                      onPressed: () =>
+                          setState(() => _pickedReceiptPath = null),
                       icon: const Icon(Icons.close, size: 18),
                       label: const Text('Hapus Foto'),
                     ),
@@ -686,22 +877,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               ],
 
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _submitting ? null : _submit,
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  backgroundColor: AppPalette.darkInk,
-                ),
-                child: _submitting
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(_isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi'),
+              GradientSubmitButton(
+                label: _isEdit ? 'Simpan Perubahan' : 'Simpan Transaksi',
+                loading: _submitting,
+                onPressed: _submit,
               ),
             ],
           ),

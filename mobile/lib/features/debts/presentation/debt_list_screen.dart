@@ -7,11 +7,7 @@ import '../data/debt_models.dart';
 import '../data/debt_repository.dart';
 
 class DebtListScreen extends StatefulWidget {
-  const DebtListScreen({
-    super.key,
-    required this.token,
-    this.repository,
-  });
+  const DebtListScreen({super.key, required this.token, this.repository});
 
   final String token;
   final DebtRepository? repository;
@@ -67,7 +63,9 @@ class _DebtListScreenState extends State<DebtListScreen> {
       isScrollControlled: true,
       backgroundColor: AppPalette.canvas,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.large)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.extraLarge),
+        ),
       ),
       builder: (ctx) => _DebtFormSheet(
         token: widget.token,
@@ -141,7 +139,9 @@ class _DebtListScreenState extends State<DebtListScreen> {
                         decoration: InputDecoration(
                           labelText: 'Tanggal Bayar',
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.small),
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.small,
+                            ),
                           ),
                         ),
                         child: Text(_formatIsoDate(selectedDate)),
@@ -174,7 +174,9 @@ class _DebtListScreenState extends State<DebtListScreen> {
                     final parsed = double.tryParse(
                       amountController.text.replaceAll(RegExp(r'[^0-9.]'), ''),
                     );
-                    if (parsed == null || parsed <= 0 || parsed > debt.remainingAmount) {
+                    if (parsed == null ||
+                        parsed <= 0 ||
+                        parsed > debt.remainingAmount) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
@@ -195,9 +197,9 @@ class _DebtListScreenState extends State<DebtListScreen> {
                       if (ctx.mounted) Navigator.pop(ctx, true);
                     } catch (e) {
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(e.toString())),
-                        );
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(e.toString())));
                       }
                     }
                   },
@@ -253,9 +255,8 @@ class _DebtListScreenState extends State<DebtListScreen> {
       _loadData();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
@@ -291,9 +292,8 @@ class _DebtListScreenState extends State<DebtListScreen> {
       _loadData();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
@@ -338,9 +338,15 @@ class _DebtListScreenState extends State<DebtListScreen> {
                 ),
                 child: Column(
                   children: [
-                    Text(_error!, style: const TextStyle(color: AppPalette.roseInk)),
+                    Text(
+                      _error!,
+                      style: const TextStyle(color: AppPalette.roseInk),
+                    ),
                     const SizedBox(height: 8),
-                    FilledButton(onPressed: _loadData, child: const Text('Coba Lagi')),
+                    FilledButton(
+                      onPressed: _loadData,
+                      child: const Text('Coba Lagi'),
+                    ),
                   ],
                 ),
               )
@@ -354,11 +360,18 @@ class _DebtListScreenState extends State<DebtListScreen> {
                 ),
                 child: const Column(
                   children: [
-                    Icon(Icons.handshake_outlined, size: 42, color: AppPalette.muted),
+                    Icon(
+                      Icons.handshake_outlined,
+                      size: 42,
+                      color: AppPalette.muted,
+                    ),
                     SizedBox(height: 10),
                     Text(
                       'Belum ada catatan utang atau piutang',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
                     SizedBox(height: 4),
                     Text(
@@ -384,8 +397,19 @@ class _DebtListScreenState extends State<DebtListScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppPalette.pink,
-              borderRadius: BorderRadius.circular(AppRadius.medium),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFFFD9DD), Color(0xFFFFEEF2)],
+              ),
+              borderRadius: BorderRadius.circular(AppRadius.large),
+              boxShadow: [
+                BoxShadow(
+                  color: AppPalette.pinkBlock.withValues(alpha: 0.16),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,8 +445,19 @@ class _DebtListScreenState extends State<DebtListScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppPalette.mint,
-              borderRadius: BorderRadius.circular(AppRadius.medium),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFC8F5E3), Color(0xFFE6FFF5)],
+              ),
+              borderRadius: BorderRadius.circular(AppRadius.large),
+              boxShadow: [
+                BoxShadow(
+                  color: AppPalette.tealBlock.withValues(alpha: 0.16),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -503,8 +538,15 @@ class _DebtListScreenState extends State<DebtListScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppPalette.surface,
-        borderRadius: BorderRadius.circular(AppRadius.medium),
+        borderRadius: BorderRadius.circular(AppRadius.large),
         border: Border.all(color: AppPalette.border),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF7FB2E5).withValues(alpha: 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -512,7 +554,10 @@ class _DebtListScreenState extends State<DebtListScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: debt.isUtang ? AppPalette.pink : AppPalette.blue,
                   borderRadius: BorderRadius.circular(999),
@@ -522,13 +567,18 @@ class _DebtListScreenState extends State<DebtListScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color: debt.isUtang ? AppPalette.roseInk : AppPalette.blueInk,
+                    color: debt.isUtang
+                        ? AppPalette.roseInk
+                        : AppPalette.blueInk,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(999),
@@ -573,7 +623,10 @@ class _DebtListScreenState extends State<DebtListScreen> {
             children: [
               Text(
                 'Sisa: ${formatRupiah(debt.remainingAmount)}',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
               ),
               Text(
                 'Total: ${formatRupiah(debt.amount)}',
@@ -595,7 +648,11 @@ class _DebtListScreenState extends State<DebtListScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.event_outlined, size: 15, color: AppPalette.muted),
+                const Icon(
+                  Icons.event_outlined,
+                  size: 15,
+                  color: AppPalette.muted,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   'Jatuh tempo: ${debt.dueDate}',
@@ -645,7 +702,10 @@ class _DebtListScreenState extends State<DebtListScreen> {
                     Expanded(
                       child: Text(
                         '${p.paymentDate ?? '-'} ${p.note != null && p.note!.isNotEmpty ? '(${p.note})' : ''}',
-                        style: const TextStyle(fontSize: 12, color: AppPalette.muted),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppPalette.muted,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -752,9 +812,8 @@ class _DebtFormSheetState extends State<_DebtFormSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString())),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
       }
     }
   }
@@ -771,15 +830,28 @@ class _DebtFormSheetState extends State<_DebtFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                widget.existing == null ? 'Catat Utang / Piutang' : 'Edit Catatan',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              AestheticFormHeader(
+                icon: Icons.handshake_rounded,
+                title: widget.existing == null
+                    ? 'Catat Utang / Piutang'
+                    : 'Edit Catatan',
+                subtitle: _type == 'utang'
+                    ? 'Uang yang kamu pinjam, biar tidak lupa membayarnya.'
+                    : 'Uang yang kamu pinjamkan, biar gampang menagihnya.',
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               SegmentedButton<String>(
                 segments: const [
-                  ButtonSegment(value: 'utang', label: Text('Utang (Dipinjam)')),
-                  ButtonSegment(value: 'piutang', label: Text('Piutang (Dipinjamkan)')),
+                  ButtonSegment(
+                    value: 'utang',
+                    label: Text('Utang'),
+                    icon: Icon(Icons.arrow_downward_rounded),
+                  ),
+                  ButtonSegment(
+                    value: 'piutang',
+                    label: Text('Piutang'),
+                    icon: Icon(Icons.arrow_upward_rounded),
+                  ),
                 ],
                 selected: {_type},
                 onSelectionChanged: (val) => setState(() => _type = val.first),
@@ -787,29 +859,30 @@ class _DebtFormSheetState extends State<_DebtFormSheet> {
               const SizedBox(height: 14),
               TextFormField(
                 controller: _personController,
-                decoration: InputDecoration(
-                  labelText: 'Nama Pihak',
-                  hintText: 'Contoh: Budi Santoso',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.small),
-                  ),
+                decoration: aestheticFieldDecoration(
+                  label: 'Nama Pihak',
+                  hint: 'Contoh: Budi Santoso',
+                  icon: Icons.person_rounded,
+                  iconColor: AppPalette.pinkBlock,
                 ),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Nama pihak wajib diisi' : null,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Nama pihak wajib diisi'
+                    : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _amountController,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'Nominal (Rp)',
-                  hintText: 'Contoh: 250000',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.small),
-                  ),
+                decoration: aestheticFieldDecoration(
+                  label: 'Nominal (Rp)',
+                  hint: 'Contoh: 250000',
+                  icon: Icons.payments_rounded,
+                  iconColor: AppPalette.orangeBlock,
                 ),
                 validator: (v) {
-                  final n = double.tryParse((v ?? '').replaceAll(RegExp(r'[^0-9.]'), ''));
+                  final n = double.tryParse(
+                    (v ?? '').replaceAll(RegExp(r'[^0-9.]'), ''),
+                  );
                   if (n == null || n <= 0) return 'Nominal harus lebih dari 0';
                   return null;
                 },
@@ -819,24 +892,24 @@ class _DebtFormSheetState extends State<_DebtFormSheet> {
                 onTap: () async {
                   final picked = await showDatePicker(
                     context: context,
-                    initialDate: _dueDate ?? DateTime.now().add(const Duration(days: 7)),
+                    initialDate:
+                        _dueDate ?? DateTime.now().add(const Duration(days: 7)),
                     firstDate: DateTime(2020),
                     lastDate: DateTime(2100),
                   );
                   if (picked != null) setState(() => _dueDate = picked);
                 },
                 child: InputDecorator(
-                  decoration: InputDecoration(
-                    labelText: 'Jatuh Tempo (Opsional)',
+                  decoration: aestheticFieldDecoration(
+                    label: 'Jatuh Tempo (Opsional)',
+                    icon: Icons.event_rounded,
+                    iconColor: AppPalette.lavender,
                     suffixIcon: _dueDate != null
                         ? IconButton(
                             icon: const Icon(Icons.clear),
                             onPressed: () => setState(() => _dueDate = null),
                           )
                         : const Icon(Icons.calendar_today_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.small),
-                    ),
                   ),
                   child: Text(
                     _dueDate == null
@@ -848,22 +921,18 @@ class _DebtFormSheetState extends State<_DebtFormSheet> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _noteController,
-                decoration: InputDecoration(
-                  labelText: 'Catatan (Opsional)',
-                  hintText: 'Keterangan pinjaman',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.small),
-                  ),
+                decoration: aestheticFieldDecoration(
+                  label: 'Catatan (Opsional)',
+                  hint: 'Keterangan pinjaman',
+                  icon: Icons.notes_rounded,
+                  iconColor: AppPalette.tealBlock,
                 ),
               ),
               const SizedBox(height: 18),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppPalette.darkInk,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                onPressed: _submitting ? null : _submit,
-                child: Text(_submitting ? 'Menyimpan...' : 'Simpan Catatan'),
+              GradientSubmitButton(
+                label: 'Simpan Catatan',
+                loading: _submitting,
+                onPressed: _submit,
               ),
             ],
           ),
