@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\InsightsController;
 use App\Http\Controllers\Api\V1\ReportExportController;
 use App\Http\Controllers\Api\V1\TransactionController;
 use App\Http\Controllers\Api\V1\TransactionSyncController;
+use App\Http\Controllers\Api\V1\TransactionTemplateController;
 // danies
 use App\Http\Controllers\Api\V1\WalletController;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,9 @@ Route::middleware(['auth:sanctum', 'active.user'])->group(function () {
     Route::put('/budgets/{id}', [BudgetController::class, 'update']);
     Route::delete('/budgets/{id}', [BudgetController::class, 'destroy']);
 
+    Route::get('/templates', [TransactionTemplateController::class, 'index']);
+    Route::post('/templates', [TransactionTemplateController::class, 'store']);
+    Route::delete('/templates/{id}', [TransactionTemplateController::class, 'destroy']);
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::post('/categories', [CategoryController::class, 'store']);
     Route::put('/categories/{id}', [CategoryController::class, 'update']);
